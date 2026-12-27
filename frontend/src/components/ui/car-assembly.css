@@ -1,0 +1,97 @@
+.studio {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  color: white;
+  background:
+    radial-gradient(ellipse 80% 35% at 54% 55%, #245ed1 0%, #112e64 45%, transparent 99%),
+    linear-gradient(155deg,#0d1d36,#071123 53%,#050b16);
+}
+.studio::before,
+.studio::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  inset: 0;
+}
+.studio::before {
+  background-image: linear-gradient(#a9ccff14 1px,transparent 1px),linear-gradient(90deg,#a9ccff14 1px,transparent 1px);
+  background-size: 36px 36px;
+  background-position: center;
+  mask-image: linear-gradient(150deg,transparent,#000 43%,transparent 95%);
+}
+.studio::after {
+  top: 69%;
+  background: radial-gradient(ellipse 66% 42% at 52% 4%,#6295fe9c,transparent),
+    linear-gradient(180deg,#3665b04a,transparent 58%);
+  border-top: 1px solid #75aaff57;
+  mask-image: linear-gradient(90deg,transparent,black 20% 80%,transparent);
+  transition: opacity .4s;
+}
+.studio:has([aria-pressed="true"])::after { opacity: .12; }
+.racing-mark {
+  display: inline-block;
+  height: 1em;
+  width: 2.2em;
+  transform: skewX(-28deg);
+  background: linear-gradient(90deg, #305eff 26%, transparent 26% 37%, #619bff 37% 63%, transparent 63% 74%, #bbdbff 74%);
+}
+.login-brand { display: flex; flex-direction: column; justify-content: space-evenly; padding: 2.75rem 0 1.3rem; }
+.brand-copy { padding-inline: 8%; }
+.brand-copy h2 { font: 700 clamp(2rem,3.6vw,3rem)/1.13 Manrope,sans-serif; letter-spacing: -.045em; margin: .6rem 0 .5rem; }
+.brand-owner { display:flex; align-items:center; gap:.85rem; color:#a4c6ff; font-size:.77rem; font-weight:700; }
+[lang=en] .brand-owner { letter-spacing:.17em; text-transform:uppercase; }
+.assembly { width:100%; position:relative; display:flex; flex-direction:column; align-items:center; touch-action:manipulation; outline-offset:-4px; }
+.assembly:active:not(:disabled) { scale:1; }
+.studio-car { width:100%; display:block; pointer-events:none; filter:brightness(1.19) saturate(1.1); }
+.headlights { filter:drop-shadow(0 0 10px #56b2ff) drop-shadow(0 0 24px #60adff); }
+.taillight { filter:drop-shadow(0 0 11px red); }
+.assembly .car-stage { transform-origin: 765px 330px; transform: scale(1.1); transition: transform .65s ease; }
+.assembly[aria-pressed=true] .car-stage { transform: scale(1); }
+.body-part { transition: transform .62s cubic-bezier(.3,.08,.12,1) var(--wait); }
+.assembly[aria-pressed=true] .body-part { transform:var(--move); }
+.underbody { opacity:0; transition:opacity .26s .25s; }
+.assembly[aria-pressed=true] .underbody { opacity:1; transition-delay:.04s; }
+.assembly .assembled { transition:opacity .14s .53s; }
+.assembly[aria-pressed=true] .assembled { opacity:0; transition-delay:0s; }
+.powertrain { filter:drop-shadow(0 12px 11px #0007); }
+.key-left, .key-right { transition:opacity .18s linear; }
+.key-left { opacity:var(--lamp-left,0); }
+.key-right { opacity:var(--lamp-right,0); }
+.work-light { transform:translate(var(--spot-x,0px),var(--spot-y,0px)); transition:transform .18s ease-out; }
+.assembly[aria-pressed=true] .powertrain { animation:ignition 1.35s ease-out both; }
+@keyframes ignition {
+  0% { filter:brightness(.35) drop-shadow(0 12px 11px #0007); }
+  48% { filter:brightness(1.27) drop-shadow(0 12px 22px #3787ff99); }
+  100% { filter:brightness(1) drop-shadow(0 12px 11px #0007); }
+}
+@media (hover:none) {
+  .assembly[aria-pressed=true] .key-left { animation:illuminate 5s ease-in-out infinite alternate; }
+  .assembly[aria-pressed=true] .key-right { animation:illuminate 5s ease-in-out infinite alternate-reverse; }
+}
+@keyframes illuminate { 0%,15% { opacity:1; } 53%,100% { opacity:0; } }
+@media (max-width:767px) {
+  .login-brand { padding:1.1rem 0 .85rem; align-items:center; }
+  .brand-copy h2 { margin:0; font-size:1.45rem; }
+  .brand-copy p { display:none; }
+  .assembly .studio-car { max-width:328px; margin-block:-.42rem; }
+  .assembly[aria-pressed=true] .car-stage { transform:scale(.93); }
+
+}
+.garage-banner { background:radial-gradient(ellipse 47% 115% at 80% 59%,#265ac5,transparent 81%),linear-gradient(107deg,#070f1e,#102951 70%,#081329); }
+.garage-banner::after { inset:77% 0 0 57%; }
+.garage-banner .studio-car { animation: park-car .9s cubic-bezier(.16,.65,.27,1) backwards; }
+@keyframes park-car { from { opacity:0; transform:translateX(25%); } }
+[dir=rtl] .garage-banner { background-position:right; background-image:radial-gradient(ellipse 47% 115% at 20% 59%,#265ac5,transparent 81%),linear-gradient(-107deg,#070f1e,#102951 70%,#081329); }
+[dir=rtl] .garage-banner::after { inset:77% 57% 0 0; }
+@media (max-width:767px) {
+  .garage-banner, [dir=rtl] .garage-banner { background:radial-gradient(ellipse at 50% 80%,#214fa6,#081329 78%); }
+  .garage-banner::after, [dir=rtl] .garage-banner::after { inset:85% 0 0; }
+  .garage-banner .studio-car { max-height:116px; }
+}
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .garage-banner .car-stage { transform-origin:center; transition:transform .55s ease; }
+  .garage-banner .studio-car { pointer-events:auto; }
+  .garage-banner .studio-car:hover .car-stage { transform:translateX(-3%) scale(1.045); }
+}

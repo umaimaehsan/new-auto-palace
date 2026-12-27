@@ -1,0 +1,83 @@
+NEW AUTO PALACE — TEAM SETUP (UI V4)
+====================================
+
+Includes the full frontend and backend source, package.json and package-lock.json
+for both, 3D car assets, gauges, animations, docs and tests.
+
+Requirements: Node.js 22 (recommended for this project), npm, PostgreSQL 14+.
+This ZIP intentionally excludes node_modules, build output and private .env files.
+It does not contain your teammate's database or any live business records.
+
+FIRST INSTALL (Windows)
+-----------------------
+Extract everything into a normal local folder. Open the new-auto-palace folder.
+Double-click INSTALL-DEPENDENCIES.cmd, or install manually in two terminals:
+
+    cd backend
+    npm ci --prefer-offline --no-audit --no-fund
+
+    cd frontend
+    npm ci --prefer-offline --no-audit --no-fund
+
+Run both cd commands from the project root in separate terminals. npm downloads
+missing packages and reuses its local cache. The first install needs internet.
+The flags skip the install-time audit and funding message. Run npm audit
+separately in each folder when online. You do NOT need to reinstall dependencies
+for every source-code update if the lockfiles are unchanged.
+
+DATABASE (fresh local development copy)
+---------------------------------------
+1. Start PostgreSQL. In pgAdmin connect as the local PostgreSQL administrator.
+   In Query Tool run these statements separately (choose your own password):
+
+       CREATE USER napuser WITH PASSWORD 'choose_a_password';
+       CREATE DATABASE new_auto_palace OWNER napuser;
+
+   If the role/database already exist, use the existing local database or create
+   a separate test database. Do not delete existing data.
+
+2. In the backend folder copy .env.example to .env (PowerShell):
+
+       Copy-Item .env.example .env
+       node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+
+   Paste the generated random string into JWT_SECRET in backend/.env.
+   Set DB_PASSWORD to the actual password from step 1. Check DB_HOST, DB_PORT,
+   DB_USERNAME and DB_NAME. Keep DB_SYNC=true ONLY for the fresh development
+   database. Keep MAIL_ENABLED=false for local testing. Choose a local demo
+   password in SEED_DEFAULT_PASSWORD. Keep .env private.
+
+3. Optional: populate the fresh development database with sample users and
+   sample records. From backend:
+
+       npm run seed
+
+   The seed creates its own application context and syncs the fresh schema.
+   Demo owner username: malik.wajahat. Password: the value set above.
+   Skip seeding an existing database if it already contains your accounts/data.
+
+RUN THE APP
+-----------
+Terminal 1 (from project root):
+    cd backend
+    npm run start:dev
+
+Terminal 2 (from project root):
+    cd frontend
+    npm run dev
+
+Open http://localhost:5173/. Keep both terminals and PostgreSQL running.
+The development frontend proxies /api to http://localhost:3000.
+
+If you need the exact same data as another teammate, arrange a separate authorized
+development database export/import. Do not share real customer information,
+passwords, database credentials, JWT secrets, or mail credentials in a ZIP.
+
+FUTURE UPDATES
+--------------
+Merge source changes into the installed project or use Git. Preserve local .env
+files and node_modules. Only rerun npm ci in the folder whose lockfile changed
+(or whose dependencies are missing). If your teammate has already installed this
+version, a new source ZIP does not require another full installation.
+
+See README.md for further project documentation.

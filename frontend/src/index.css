@@ -1,0 +1,185 @@
+@import '@fontsource/manrope/400.css';
+@import '@fontsource/manrope/500.css';
+@import '@fontsource/manrope/600.css';
+@import '@fontsource/manrope/700.css';
+@import '@fontsource/noto-naskh-arabic/400.css';
+@import '@fontsource/noto-naskh-arabic/600.css';
+@import 'material-symbols/outlined.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Theme tokens. Dark mode only swaps these values; printing always uses the light set. */
+:root {
+  color-scheme: light;
+  --canvas: 238 243 251; --panel: 255 255 255; --subtle: 248 250 252; --line: 217 226 242; --line-soft: 232 238 249;
+  --field: 203 213 225; --ink: 11 31 58; --ink-2: 51 65 85; --muted: 86 103 138; --faint: 148 163 184;
+  --ok-bg: 236 253 245; --ok-line: 167 243 208; --ok-fg: 6 95 70;
+  --warn-bg: 254 249 231; --warn-line: 253 230 138; --warn-fg: 133 77 14;
+  --bad-bg: 254 242 242; --bad-line: 254 202 202; --bad-fg: 153 27 27;
+  --info-bg: 237 243 255; --info-line: 199 216 255; --info-fg: 31 94 255;
+}
+html.dark {
+  color-scheme: dark;
+  --canvas: 8 13 24; --panel: 16 24 41; --subtle: 21 31 52; --line: 38 52 80; --line-soft: 29 41 66;
+  --field: 58 75 110; --ink: 232 238 249; --ink-2: 201 212 233; --muted: 152 170 204; --faint: 123 141 176;
+  --ok-bg: 9 43 35; --ok-line: 20 90 70; --ok-fg: 110 231 183;
+  --warn-bg: 50 37 10; --warn-line: 110 82 20; --warn-fg: 252 211 120;
+  --bad-bg: 54 20 24; --bad-line: 120 40 46; --bad-fg: 252 165 165;
+  --info-bg: 20 35 72; --info-line: 45 74 145; --info-fg: 147 180 255;
+}
+@media print {
+  :root, html.dark {
+    color-scheme: light;
+    --canvas: 255 255 255; --panel: 255 255 255; --subtle: 248 250 252; --line: 217 226 242; --line-soft: 232 238 249;
+    --field: 203 213 225; --ink: 11 31 58; --ink-2: 51 65 85; --muted: 86 103 138; --faint: 120 135 160;
+    --ok-bg: 236 253 245; --ok-line: 167 243 208; --ok-fg: 6 95 70;
+    --warn-bg: 254 249 231; --warn-line: 253 230 138; --warn-fg: 133 77 14;
+    --bad-bg: 254 242 242; --bad-line: 254 202 202; --bad-fg: 153 27 27;
+    --info-bg: 237 243 255; --info-line: 199 216 255; --info-fg: 31 94 255;
+  }
+  html.dark .text-primary-container, html.dark .text-primary, html.dark .text-tertiary { color: #1747C7; }
+}
+@media screen {
+  html.dark .text-primary-container, html.dark .text-primary, html.dark .text-tertiary { color: #8FB0FF; }
+}
+
+@layer base {
+  html, body, #root { height: 100%; }
+  body {
+    @apply bg-canvas text-ink font-body-md antialiased;
+    font-family: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    font-feature-settings: 'cv05' 1;
+  }
+  /* Urdu (RTL): Naskh font, +4px line-height as per DESIGN.md */
+  html[lang='ur'] body { font-family: 'Noto Naskh Arabic', 'Manrope', serif; line-height: 1.9; }
+  /* Fields without their own classes still follow the theme. */
+  html.dark input:not([type='checkbox']):not([type='radio']), html.dark select, html.dark textarea { background-color: rgb(var(--panel)); color: rgb(var(--ink)); }
+  :focus-visible { outline: 2px solid #1F5EFF; outline-offset: 2px; }
+}
+
+.material-symbols-outlined {
+  font-family: 'Material Symbols Outlined';
+  font-weight: normal; font-style: normal; font-size: 20px; line-height: 1;
+  letter-spacing: normal; text-transform: none; display: inline-block; white-space: nowrap;
+  word-wrap: normal; direction: ltr; -webkit-font-smoothing: antialiased; user-select: none;
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+.icon-fill { font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+
+/* Tabular figures for every number (DESIGN.md typography) */
+.tnum { font-feature-settings: 'tnum' 1, 'cv05' 1; font-variant-numeric: tabular-nums; }
+
+@layer components {
+  .card { @apply bg-panel border border-line rounded-xl shadow-card; }
+  .input {
+    @apply h-11 w-full rounded-lg border border-field bg-panel px-3 text-body-md text-ink placeholder:text-faint
+           transition focus:border-primary-container focus:outline-none focus:ring-[3px] focus:ring-primary-container/15
+           disabled:bg-line-soft disabled:text-muted;
+  }
+  select.input option { @apply bg-panel text-ink; }
+  .input-error { @apply border-danger focus:border-danger focus:ring-danger/15; }
+  .label { @apply mb-1.5 block text-label-md text-ink-2; }
+  .th { @apply h-11 bg-subtle px-4 text-start text-label-md text-muted whitespace-nowrap; }
+  .td { @apply px-4 py-3.5 text-body-md align-middle; }
+  .btn {
+    @apply inline-flex h-11 items-center justify-center gap-2 rounded-lg px-5 text-label-lg transition
+           disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .btn-primary { @apply btn bg-primary-container text-white hover:bg-primary; }
+  .btn-secondary { @apply btn border border-field bg-panel text-ink-2 hover:bg-subtle; }
+  .btn-danger { @apply btn bg-danger text-white hover:bg-[#DC2626]; }
+  .btn-ghost { @apply btn text-muted hover:bg-line-soft; }
+  .badge { @apply inline-flex h-7 items-center gap-1 rounded-full border px-2.5 text-label-sm whitespace-nowrap; }
+  .badge-success { @apply badge bg-ok-bg text-ok-fg border-ok-line; }
+  .badge-warning { @apply badge bg-warn-bg text-warn-fg border-warn-line; }
+  .badge-info { @apply badge bg-info-bg text-info-fg border-info-line; }
+  .badge-danger { @apply badge bg-bad-bg text-bad-fg border-bad-line; }
+  .badge-neutral { @apply badge bg-line-soft text-ink-2 border-line; }
+}
+
+/* Printing a statement / bill: hide the app chrome, keep only the page content */
+@media print {
+  aside, header, .no-print { display: none !important; }
+  div[class*='md:ps-'] { padding-inline-start: 0 !important; }
+  body { background: #fff; }
+  main { padding: 0 !important; }
+}
+
+/* Motion. Fill mode is "backwards" so no transform is left behind to trap fixed modals. */
+@layer utilities {
+  .animate-wheel { animation: nap-spin 40s linear infinite; }
+  .animate-grow { animation: nap-grow .7s ease backwards; }
+  .animate-page { animation: nap-rise .45s ease backwards; }
+}
+@keyframes nap-spin { to { transform: rotate(360deg); } }
+@keyframes nap-rise { from { opacity: 0; transform: translateY(10px); } }
+@keyframes nap-fade { from { opacity: 0; } }
+@keyframes nap-pop { from { opacity: 0; transform: scale(.96); } }
+@keyframes nap-grow { from { width: 0; } }
+.card { animation: nap-rise .5s ease backwards; }
+.card:where(:nth-child(2)) { animation-delay: .07s; }
+.card:where(:nth-child(3)) { animation-delay: .14s; }
+.card:where(:nth-child(n+4)) { animation-delay: .21s; }
+tbody tr { animation: nap-fade .5s ease backwards; transition: background-color .2s; }
+tbody tr:where(:nth-child(2)) { animation-delay: .05s; }
+tbody tr:where(:nth-child(3)) { animation-delay: .1s; }
+tbody tr:where(:nth-child(n+4)) { animation-delay: .15s; }
+[role='dialog'] { animation: nap-pop .25s ease backwards; }
+[role='alert'], [role='status'] { animation: nap-rise .3s ease backwards; }
+button:not(:disabled):active { scale: .97; }
+aside nav a .material-symbols-outlined { transition: transform .2s; }
+aside nav a:hover .material-symbols-outlined { transform: scale(1.15); }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* Shop-themed animations (components/ui/Fun.jsx) */
+.nap-g1 { transform-origin: 40px 45px; animation: nap-spin 4s linear infinite; }
+.nap-g2 { transform-origin: 84px 57px; animation: nap-spin 4s linear infinite reverse; }
+.nap-eye { transform-box: fill-box; transform-origin: center; animation: nap-blink 4s infinite; }
+.nap-bob { animation: nap-bob 2.4s ease-in-out infinite alternate; }
+.nap-wheel { transform-box: fill-box; transform-origin: center; animation: nap-spin .6s linear infinite; }
+.nap-car { left: calc(100% - 7.5rem); animation: nap-drive 7s ease-in-out infinite; }
+.nap-needle { transform-origin: 100px 100px; }
+.nap-ring { animation: nap-fill 1s ease backwards; }
+.nap-wobble { animation: nap-wobble .5s ease-in-out infinite alternate; }
+@keyframes nap-blink { 0%, 92%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
+@keyframes nap-bob { to { translate: 0 -5px; } }
+@keyframes nap-drive { 0% { left: 0; opacity: 0; } 8% { opacity: 1; } 65% { left: calc(100% - 7.5rem); opacity: 1; } 85%, 100% { left: calc(100% - 4rem); opacity: 0; } }
+@keyframes nap-fill { from { stroke-dasharray: 0 100; } }
+@keyframes nap-wobble { from { rotate: -5deg; } to { rotate: 5deg; } }
+
+/* Car photo effects and charts */
+.car-zoom { animation: car-zoom 14s ease-in-out infinite alternate; }
+.car-reveal { animation: car-reveal 2.8s ease-out; }
+.car-lamp { animation: car-lamp 3s ease-out; }
+.car-glow { opacity: .5; animation: car-glow 3.5s ease-in-out infinite alternate; }
+.car-sweep { background: linear-gradient(105deg, transparent 42%, rgba(150,185,255,.55) 50%, transparent 58%) no-repeat 130% 0 / 250% 100%; animation: car-sweep 7s ease-in-out 2.5s infinite; }
+@keyframes car-zoom { to { transform: scale(1.045); } }
+@keyframes car-reveal { from { filter: brightness(.15); } 35% { filter: brightness(.2); } }
+@keyframes car-lamp { 0%, 20% { opacity: 0; } 24% { opacity: 1; } 28% { opacity: .1; } 36%, 100% { opacity: 1; } }
+@keyframes car-glow { to { opacity: .85; } }
+@keyframes car-sweep { to, 65% { background-position: -30% 0; } }
+.chart-bar { transform-origin: bottom; animation: chart-up .8s ease backwards; }
+.chart-hbar { transform-origin: left; animation: chart-right .8s ease backwards; }
+.chart-donut { animation: nap-pop .8s ease backwards; }
+@keyframes chart-up { from { transform: scaleY(0); } }
+@keyframes chart-right { from { transform: scaleX(0); } }
+
+/* Dashboard states */
+.fuel-level { transform-box: fill-box; transform-origin: bottom; animation: fuel-fall 1.6s ease-out backwards; }
+@keyframes fuel-fall { from { transform: scaleY(5); } }
+.task-jump { animation: task-jump .9s ease; }
+@keyframes task-jump { 30% { translate: 0 -12px; } 55% { translate: 0 0; } 75% { translate: 0 -5px; } }
+
+/* State scenes (components/ui/Scenes.jsx) */
+.scan { animation: scan 2.6s ease-in-out infinite alternate; }
+@keyframes scan { from { translate: -5px 0; } to { translate: 5px 0; } }
+.trolley { animation: trolley 3s ease-in-out infinite alternate; }
+@keyframes trolley { from { translate: -5px 0; } to { translate: 7px 0; } }
+.pop { animation: nap-pop .4s ease backwards; }
+.confetti { position: absolute; left: 50%; top: 40%; width: 6px; height: 10px; opacity: 0; animation: confetti 1.3s var(--d) ease-out 1; }
+@keyframes confetti { 0% { opacity: 1; transform: translate(0, 0) rotate(0); } 100% { opacity: 0; transform: translate(var(--x), 70px) rotate(300deg); } }
+@media (prefers-reduced-motion: reduce) { .confetti { display: none; } }

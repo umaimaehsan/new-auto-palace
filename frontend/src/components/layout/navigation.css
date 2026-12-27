@@ -1,0 +1,82 @@
+/* The shell stays still. Animate individual surfaces, never the ancestor of a fixed dialog. */
+.flow-panel { height:var(--content-height,auto); overflow:clip; }
+.flow-inner { display:flow-root; }
+.flow-panel[data-open=false] { height:0; }
+@media print {
+  .flow-panel, .flow-panel.print-panel[data-open=false] { height:auto; overflow:visible; }
+  .flow-panel[data-open=false]:not(.print-panel) { display:none; }
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  .route-content {
+    --glide:cubic-bezier(.24,.64,.22,1);
+    --accelerate:cubic-bezier(.36,.04,.18,1);
+    --edge:100%;
+    --drift:-16px;
+  }
+  [dir=rtl] .route-content { --edge:-100%; --drift:16px; }
+  .route-content .page-heading > *, .route-content .garage-banner,
+  .route-content .insight-toggle, .route-content .card, .route-content .pos-section {
+    animation:flow-in 830ms var(--glide) var(--arrive,160ms) backwards;
+  }
+  .route-content .page-heading > *, .route-content .garage-banner { --arrive:0ms; }
+  .route-content .page-heading > :nth-child(2), .route-content .insight-toggle { --arrive:95ms; }
+  .route-content .garage-banner .studio-car { animation-duration:1.38s; animation-timing-function:var(--accelerate); }
+  .route-content .card:nth-child(2) { --arrive:215ms; }
+  .route-content .card:nth-child(3) { --arrive:295ms; }
+  .route-content .card:nth-child(n+4) { --arrive:345ms; }
+  .route-content .pos-section { --arrive:70ms; }
+  .route-content .pos-section + .pos-section { --arrive:180ms; }
+  .route-content .dash-panels > .card { --arrive:320ms; }
+  .route-content .dash-panels > section:not(.card) > .card { --arrive:405ms; }
+  .route-content .task-list > .card { --arrive:270ms; }
+  .route-content .task-list > .card > div { animation:row-flow .65s var(--glide) var(--row,165ms) backwards; }
+  .route-content tbody tr, .route-content .balance-track, .route-content .stock-row {
+    animation:row-flow .63s var(--glide) var(--row,160ms) backwards;
+  }
+  .route-content :is(tbody tr,.task-list > .card > div,.balance-track,.stock-row):nth-child(2) { --row:230ms; }
+  .route-content :is(tbody tr,.task-list > .card > div,.balance-track,.stock-row):nth-child(3) { --row:295ms; }
+  .route-content :is(tbody tr,.task-list > .card > div,.balance-track):nth-child(4) { --row:355ms; }
+  .route-content :is(tbody tr,.task-list > .card > div,.balance-track):nth-child(n+5) { --row:410ms; }
+  .route-content tbody tr:nth-child(n+6) { --row:465ms; }
+  .route-content tbody tr:nth-child(n+7) { --row:515ms; }
+  .route-content tbody tr:nth-child(n+8) { --row:560ms; }
+  .route-content tbody tr, .route-content .balance-track { --rev-delay:var(--row,160ms); }
+  .route-content .metric { --rev-delay:420ms; }
+  .route-content .flow-panel { transition:height .55s var(--accelerate), opacity .35s ease; }
+  .route-content .flow-panel[data-open=false] { opacity:0; }
+  .route-content .chart-swap, .route-content .insight-body {
+    animation:flow-in .65s var(--glide) backwards;
+  }
+  .route-content .insight-body .card { --arrive:65ms; }
+  .route-content [role=dialog] .card { animation:none; }
+  .route-content [role=tab] { transition:background-color .32s,color .32s; }
+  .route-content aside[role=dialog] { animation:drawer-entry .48s var(--glide) backwards; }
+  .route-content div[role=dialog] { animation:modal-entry .39s var(--glide) backwards; }
+  .route-content .fixed:has(> [role=dialog]) { animation:nap-fade .27s ease-out backwards; }
+
+  @keyframes flow-in {
+    from { opacity:0; transform:translate3d(0,38px,0) scale(.985); }
+    68% { opacity:1; }
+    to { transform:none; }
+  }
+  @keyframes row-flow { from { opacity:0; transform:translate3d(0,20px,0); } }
+  @keyframes drawer-entry { from { transform:translateX(var(--edge)); } }
+  @keyframes modal-entry { from { opacity:0; transform:translateY(26px) scale(.975); } }
+}
+
+@media screen and (prefers-reduced-motion:no-preference) {
+  .selection-track { position:relative; }
+  .selection-track :is(a,[role=tab]) { position:relative; isolation:isolate; }
+  .selection-track :is([aria-current=page],[aria-selected=true]) { background:transparent; }
+  .selection-track :is([aria-current=page],[aria-selected=true])::before {
+    content:'';
+    position:absolute;
+    z-index:-1;
+    inset:0;
+    border-radius:inherit;
+    @apply bg-accent;
+    transform-origin:left center;
+    pointer-events:none;
+  }
+  .selection-track [aria-selected=true]::before { @apply bg-primary-container; }
+}

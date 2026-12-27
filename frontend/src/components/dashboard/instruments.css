@@ -1,0 +1,59 @@
+.sales-plot, .stock-gauge, .metric { container-type:inline-size; }
+.pistons { position:relative; display:flex; height:206px; padding:57px 0 25px; }
+.plot-grid { position:absolute; inset:57px 0 25px; background:linear-gradient(rgb(var(--line-soft)) 1px,transparent 1px) 0 0 /100% 25%; }
+.plot-grid div { width:100%; height:1px; position:absolute; background:rgb(var(--field)); }
+.piston { flex:1; position:relative; min-width:0; display:flex; align-items:stretch; justify-content:center; }
+.piston-track { position:relative; display:flex; width:100%; justify-content:center; }
+.piston-rod { position:absolute; display:flex; justify-content:center; width:100%; }
+.piston-fill { display:block; width:min(52%,38px); height:100%; border-radius:6px 6px 0 0; background:linear-gradient(#6898ff,#2561f4); transform-origin:bottom; }
+.selected .piston-fill { background:repeating-linear-gradient(-55deg,transparent 0 6px,#ffffff24 6px 9px),linear-gradient(#1440b5,#1f66ff); }
+.loss .piston-fill { background:linear-gradient(#fca383,#e64936); transform-origin:top; border-radius:0 0 6px 6px; }
+.piston-top { position:absolute; bottom:100%; display:grid; justify-items:center; padding-bottom:5px; font-size:clamp(10px,2cqw,12px); font-weight:700; white-space:nowrap; }
+.pace-car { width:clamp(35px,9cqw,54px); margin-bottom:3px; }
+[dir=rtl] .pace-car { scale:-1 1; }
+.piston-label { position:absolute; top:calc(100% + 6px); font-weight:600; font-size:12px; color:rgb(var(--muted)); }
+.selected .piston-label, .selected .piston-top { color:rgb(var(--info-fg)); }
+@container (max-width:490px) { .piston-top .tnum { display:none; } }
+.balance-track { display:block; width:100%; padding:.35rem .5rem; border-radius:.65rem; }
+.tread { display:block; margin-top:.4rem; background:rgb(var(--line-soft)); mask-image:repeating-linear-gradient(-64deg,#000 0 9px,transparent 9px 12px); }
+.tread span { height:11px; display:block; background:linear-gradient(90deg,#649aff,#1f5eff); }
+[dir=rtl] .tread span { transform-origin:right; }
+.stock-gauge { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-evenly; gap:1rem; }
+.dial { position:relative; width:min(48%,230px); min-width:150px; }
+.dial-hand { transform-origin:100px 100px; }
+.metric-hand { transform-origin:30px 32px; }
+.dial-value { position:absolute; top:63%; width:100%; display:grid; text-align:center; line-height:1.2; font-weight:700; font-size:clamp(20px,5cqw,32px); }
+.dial-value small { margin-top:3px; color:rgb(var(--muted)); font-size:12px; }
+.stock-row { display:flex; gap:.65rem; align-items:center; width:100%; border-radius:.7rem; padding:.65rem .7rem; font-size:14px; }
+.stock-gauge > div:last-child { flex-basis:175px; }
+button.stock-row:hover, button.balance-track:hover { background:rgb(var(--subtle)); }
+.metric { position:relative; min-width:0; overflow:hidden; padding:1.05rem 1.2rem; transition:box-shadow .25s,border-color .25s; }
+.metric-number { display:block; font-size:clamp(1.15rem,10cqw,1.85rem); line-height:1.3; font-weight:700; letter-spacing:-.025em; overflow-wrap:anywhere; }
+.metric-icon { position:absolute; inset-inline-end:1rem; top:1rem; width:3.3rem; height:3.3rem; }
+.metric-icon svg { height:100%; width:100%; }
+.metric-label { display:block; color:rgb(var(--muted)); font-size:14px; font-weight:600; padding-inline-end:3rem; margin-bottom:.35rem; }
+.metric-number { padding-inline-end:3.25rem; }
+.metric:hover .metric-icon { transform:translateY(-2px); }
+.metric-icon { transition:transform .25s; }
+@container (max-width:250px) {
+  .metric-icon { height:1.65rem; width:1.65rem; top:.8rem; }
+  .metric-number { padding-inline-end:0; }
+}
+@media (max-width:365px) {
+  .instrument-tabs [role=tab] { padding-inline:5px; font-size:12px; }
+}
+
+@media screen and (prefers-reduced-motion:no-preference) {
+  /* Grow the rod so its label and marker move with the bar, including losses. */
+  .piston-rod { animation:piston-lift 1.06s cubic-bezier(.38,.04,.19,1) var(--bar-delay) backwards; }
+  .loss .piston-rod { animation-name:none; }
+  .loss .piston-fill { animation:chart-up 1.06s cubic-bezier(.38,.04,.19,1) var(--bar-delay) backwards; }
+  .piston-top { animation:nap-fade .4s ease var(--bar-delay) backwards; }
+  .pace-car { animation:pull-in .85s cubic-bezier(.3,.05,.19,1) backwards; }
+  .drive-rim { animation:nap-spin .43s linear 2; }
+  .balance-track .chart-hbar { animation:chart-right 1.12s cubic-bezier(.38,.04,.19,1) var(--row,160ms) backwards; }
+  .metric-icon { transition:transform .48s cubic-bezier(.22,.65,.2,1); }
+  .metric:hover .metric-icon { transform:translateY(-3px) scale(1.055); }
+  @keyframes piston-lift { from { height:0; } }
+  @keyframes pull-in { from { opacity:0; transform:translateX(var(--drift,-16px)); } }
+}
