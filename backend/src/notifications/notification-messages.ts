@@ -8,6 +8,7 @@ export const NOTIFICATION_PERMISSION: Record<NotificationType, string> = {
   out_of_stock: P.INVENTORY_VIEW,
   over_limit: P.CUSTOMER_LEDGER_VIEW,
   tasks_due: P.DASHBOARD_VIEW,
+  approval: P.APPROVAL_MANAGE,
 };
 
 // Never add cost or profit values to these templates.
@@ -18,6 +19,7 @@ const TEXT: Record<'en' | 'ur', Record<NotificationType, [string, string]>> = {
     out_of_stock: ['Out of stock', '{name}'],
     over_limit: ['Customer over credit limit', '{name} owes Rs. {balance} (limit Rs. {limit})'],
     tasks_due: ['Tasks due today', '{count} to-do item(s) are due today'],
+    approval: ['Discount approval requested', '{username} requested a discount review'],
   },
   ur: {
     sale: ['فروخت مکمل', '{invoice}: {total} روپے'],
@@ -25,6 +27,7 @@ const TEXT: Record<'en' | 'ur', Record<NotificationType, [string, string]>> = {
     out_of_stock: ['اسٹاک ختم', '{name}'],
     over_limit: ['گاہک ادھار کی حد سے زیادہ', '{name} پر {balance} روپے باقی (حد {limit} روپے)'],
     tasks_due: ['آج کے کام', '{count} کام آج کرنے ہیں'],
+    approval: ['ڈسکاؤنٹ منظوری کی درخواست', '{username} نے ڈسکاؤنٹ کی منظوری مانگی ہے'],
   },
 };
 

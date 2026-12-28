@@ -1,7 +1,8 @@
 
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import nodemailer, { Transporter } from 'nodemailer';
+import { BrevoDeliveryError, isMailAddress, OutgoingMail, parseSender, sendBrevoEmail } from './brevo.transport';
 
 type MailLine = {
   productName: string;
@@ -42,40 +43,104 @@ type SalesReturnMail = {
 };
 
 @Injectable()
-export class EmailService {
+export class EmailService implements OnModuleInit {
   private readonly logger = new Logger(EmailService.name);
   private transporter: Transporter | null = null;
 
   constructor(private readonly config: ConfigService) {}
 
-  private getTransporter(): Transporter | null {
-    if (this.config.get<string>('MAIL_ENABLED') !== 'true') {
-      return null;
-    }
+  private get provider() {
+    // Preserve existing SMTP installations unless the API transport is explicitly selected.
+    return (this.config.get<string>('MAIL_PROVIDER') || 'smtp').trim().toLowerCase();
+  }
 
+  private get enabled() {
+    return this.config.get<string>('MAIL_ENABLED') === 'true';
+  }
+
+  private get sender() {
+    return parseSender(
+      this.config.get<string>('MAIL_FROM') || (this.provider === 'smtp' ? this.config.get<string>('MAIL_USER') || '' : ''),
+      this.config.get<string>('MAIL_FROM_NAME') || 'New Auto Palace',
+    );
+  }
+
+  private configurationIssue(): string | null {
+    if (!['brevo', 'smtp'].includes(this.provider)) return 'MAIL_PROVIDER must be brevo or smtp';
+    if (!isMailAddress(this.sender.email)) return 'MAIL_FROM must be a valid sender address';
+    if (this.provider === 'brevo' && !this.config.get<string>('BREVO_API_KEY')?.trim()) return 'BREVO_API_KEY is missing';
+    if (this.provider === 'smtp' && !['MAIL_HOST', 'MAIL_USER', 'MAIL_PASS'].every((key) => this.config.get<string>(key)?.trim())) return 'SMTP settings are incomplete';
+    return null;
+  }
+
+  canSend(): boolean {
+    return this.enabled && !this.configurationIssue();
+  }
+
+  onModuleInit() {
+    if (!this.enabled) {
+      this.logger.log('Email disabled (MAIL_ENABLED is not true).');
+      return;
+    }
+    const issue = this.configurationIssue();
+    if (issue) this.logger.warn(`Email configuration incomplete: ${issue}`);
+    else this.logger.log(`Email transport configured: ${this.provider} (delivery not yet verified).`);
+  }
+
+  private getTransporter(): Transporter {
     if (this.transporter) return this.transporter;
-
-    const host = this.config.get<string>('MAIL_HOST');
-    const user = this.config.get<string>('MAIL_USER');
-    const pass = this.config.get<string>('MAIL_PASS');
-
-    if (!host || !user || !pass) {
-      this.logger.warn('Email is enabled but SMTP settings are incomplete.');
-      return null;
-    }
-
     this.transporter = nodemailer.createTransport({
-      host,
+      host: this.config.get<string>('MAIL_HOST'),
       port: Number(this.config.get('MAIL_PORT') ?? 587),
       secure: this.config.get('MAIL_SECURE') === 'true',
-      auth: { user, pass },
-      // A slow mail server must give up instead of hanging.
-      connectionTimeout: 10_000,
-      greetingTimeout: 10_000,
-      socketTimeout: 20_000,
+      requireTLS: this.config.get('MAIL_SECURE') !== 'true',
+      auth: { user: this.config.get<string>('MAIL_USER'), pass: this.config.get<string>('MAIL_PASS') },
+      connectionTimeout: 5_000,
+      greetingTimeout: 5_000,
+      socketTimeout: 8_000,
     });
-
     return this.transporter;
+  }
+
+  /** All templates share this transport. Never throw across a committed business transaction. */
+  private async deliver(mail: OutgoingMail): Promise<boolean> {
+    if (!this.enabled) return false;
+    const issue = this.configurationIssue();
+    if (issue) {
+      this.logger.warn(`Email skipped (${mail.kind}): ${issue}`);
+      return false;
+    }
+    if (!isMailAddress(mail.to)) {
+      this.logger.warn(`Email skipped (${mail.kind}): invalid recipient address`);
+      return false;
+    }
+    try {
+      const sender = this.sender;
+      if (this.provider === 'brevo') {
+        await sendBrevoEmail({
+          apiKey: this.config.getOrThrow<string>('BREVO_API_KEY'),
+          senderEmail: sender.email,
+          senderName: sender.name,
+        }, mail);
+      } else {
+        const result = await this.getTransporter().sendMail({
+          from: { name: sender.name, address: sender.email },
+          to: mail.to, subject: mail.subject, html: mail.html, text: mail.text,
+        });
+        if (!result.accepted?.length) throw new Error('SMTP did not accept recipient');
+      }
+      this.logger.log(`Email accepted by ${this.provider} (${mail.kind}); check provider logs for delivery.`);
+      return true;
+    } catch (error) {
+      const reason = error instanceof BrevoDeliveryError ? error.message : 'check SMTP configuration and connectivity';
+      this.logger.error(`Email failed (${mail.kind}): ${reason}`);
+      return false;
+    }
+  }
+
+  async sendTest(to: string): Promise<boolean> {
+    return this.deliver({ to, subject: 'New Auto Palace - email connection test',
+      kind: 'test', html: '<p>Your New Auto Palace email transport accepted this test message.</p>' });
   }
 
   private money(value: number) {
@@ -99,9 +164,6 @@ export class EmailService {
 
   async sendInvoice(data: InvoiceMail): Promise<boolean> {
     if (!data.to) return false;
-
-    const transporter = this.getTransporter();
-    if (!transporter) return false;
 
     const rows = data.items
       .map(
@@ -140,48 +202,23 @@ export class EmailService {
         <p>Thank you for shopping with New Auto Palace.</p>
       </div>`;
 
-    try {
-      await transporter.sendMail({
-        from:
-          this.config.get<string>('MAIL_FROM') ||
-          this.config.get<string>('MAIL_USER'),
-        to: data.to,
-        subject: `New Auto Palace invoice ${data.invoiceNumber}`,
-        html,
-      });
-
-      return true;
-    } catch (error) {
-      this.logger.error(
-        `Invoice email failed for ${data.invoiceNumber}: ${(error as Error).message}`,
-      );
-      return false;
-    }
+    return this.deliver({ to: data.to, subject: `New Auto Palace invoice ${data.invoiceNumber}`, html, kind: 'invoice' });
   }
 
   async sendPasswordReset(data: { to: string; name: string; link: string }): Promise<boolean> {
-    const transporter = this.getTransporter();
-    if (!transporter) return false;
-
-    try {
-      await transporter.sendMail({
-        from: this.config.get<string>('MAIL_FROM') || this.config.get<string>('MAIL_USER'),
-        to: data.to,
-        subject: 'New Auto Palace - reset your password',
-        html: `
+    return this.deliver({
+      to: data.to, subject: 'New Auto Palace - reset your password', kind: 'password-reset',
+      text: `Use this link once within 30 minutes to reset your New Auto Palace password. If the button fails, paste the entire link into the reset form on your login device.\n${data.link}`,
+      html: `
           <div style="font-family:Arial,sans-serif;max-width:640px;margin:auto;color:#0B1F3A">
             <h2>Reset your password</h2>
             <p>Dear ${this.esc(data.name)}, use this link within 30 minutes. It works once.</p>
             <p><a href="${this.esc(data.link)}">Choose a new password</a></p>
+            <p>If the button fails, open Forgot password on your login device, choose "Paste reset link" and paste the entire link below. Do not share it.</p>
+            <p style="word-break:break-all">${this.esc(data.link)}</p>
             <p>If you did not ask for this, ignore this email. Your password stays the same.</p>
           </div>`,
-      });
-      return true;
-    } catch (error) {
-      // The link is deliberately not logged.
-      this.logger.error(`Password reset email failed: ${(error as Error).message}`);
-      return false;
-    }
+    });
   }
 
   async sendPaymentReceipt(data: {
@@ -195,9 +232,6 @@ export class EmailService {
   }): Promise<boolean> {
     if (!data.to) return false;
 
-    const transporter = this.getTransporter();
-    if (!transporter) return false;
-
     const html = `
       <div style="font-family:Arial,sans-serif;max-width:640px;margin:auto;color:#1f2937">
         <h1 style="color:#ea580c">NEW AUTO PALACE</h1>
@@ -210,23 +244,7 @@ export class EmailService {
         <p>Remaining balance: <b>${this.money(data.balanceAfter)}</b></p>
       </div>`;
 
-    try {
-      await transporter.sendMail({
-        from:
-          this.config.get<string>('MAIL_FROM') ||
-          this.config.get<string>('MAIL_USER'),
-        to: data.to,
-        subject: 'New Auto Palace payment receipt',
-        html,
-      });
-
-      return true;
-    } catch (error) {
-      this.logger.error(
-        `Payment email failed: ${(error as Error).message}`,
-      );
-      return false;
-    }
+    return this.deliver({ to: data.to, subject: 'New Auto Palace payment receipt', html, kind: 'payment-receipt' });
   }
 
   async sendSalesReturn(data: SalesReturnMail): Promise<boolean> {
@@ -238,9 +256,6 @@ export class EmailService {
       );
       return false;
     }
-
-    const transporter = this.getTransporter();
-    if (!transporter) return false;
 
     const rows = (data.items || [])
       .map(
@@ -295,26 +310,6 @@ export class EmailService {
         <p>Thank you for shopping with New Auto Palace.</p>
       </div>`;
 
-    try {
-      await transporter.sendMail({
-        from:
-          this.config.get<string>('MAIL_FROM') ||
-          this.config.get<string>('MAIL_USER'),
-        to,
-        subject: `New Auto Palace - Sales Return ${data.returnNumber}`,
-        html,
-      });
-
-      this.logger.log(
-        `Sales return email sent: ${data.returnNumber}`,
-      );
-
-      return true;
-    } catch (error) {
-      this.logger.error(
-        `Sales return email failed for ${data.returnNumber}: ${(error as Error).message}`,
-      );
-      return false;
-    }
+    return this.deliver({ to, subject: `New Auto Palace - Sales Return ${data.returnNumber}`, html, kind: 'sales-return' });
   }
 }

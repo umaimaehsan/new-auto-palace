@@ -10,7 +10,7 @@ const keys = webpush.generateVAPIDKeys();
 process.env.VAPID_PUBLIC_KEY = keys.publicKey;
 process.env.VAPID_PRIVATE_KEY = keys.privateKey;
 process.env.APP_URL = 'https://shop.test';
-process.env.FORGOT_THROTTLE_LIMIT = '6';
+process.env.FORGOT_THROTTLE_LIMIT = '7';
 
 jest.mock('web-push', () => ({ ...jest.requireActual('web-push'), sendNotification: jest.fn() }));
 
@@ -58,6 +58,8 @@ describe('Email, password reset and notifications', () => {
     notes = app.get(NotificationsService);
     resets = app.get(PasswordResetService);
     email = app.get(EmailService);
+    // This suite supplies a fake delivery service. No external mail is sent.
+    jest.spyOn(email, 'canSend').mockReturnValue(true);
 
     const hash = await bcrypt.hash(PASSWORD, 4);
     const roles = await ds.getRepository(Role).find();
@@ -164,6 +166,18 @@ describe('Email, password reset and notifications', () => {
     push.mockRejectedValue(Object.assign(new Error('gone'), { statusCode: 410 }));
     await notes.notify({ type: 'sale', params: { invoice: 'X', total: '1' }, url: '/sales-history' });
     expect(await ds.getRepository(PushSubscriptionEntity).countBy({ endpoint: sub('owner1').endpoint })).toBe(0);
+  });
+
+  it('reports disabled mail uniformly and discards undelivered reset links', async () => {
+    const ask = (identifier: string) => api().post('/api/auth/forgot-password').send({ identifier });
+    jest.spyOn(email, 'canSend').mockReturnValueOnce(false);
+    await ask('nobody').expect(503);
+    const send = jest.spyOn(email, 'sendPasswordReset').mockResolvedValue(false);
+    await ask('owner1').expect(200);
+    await resets.idle();
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(await ds.query('SELECT id FROM password_reset_tokens')).toHaveLength(0);
+    send.mockRestore();
   });
 
   it('forgot password: same answer for everyone, one-time link, then old password stops working', async () => {

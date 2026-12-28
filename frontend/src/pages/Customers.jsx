@@ -21,7 +21,7 @@ import { EmptyState, ErrorState, LoadingState } from '../components/ui/States';
 import CustomerFormModal from '../components/customers/CustomerFormModal';
 import CustomerPanel from '../components/customers/CustomerPanel';
 import ReceivePaymentModal from '../components/customers/ReceivePaymentModal';
-import { downloadCsv } from '../utils/csv';
+import { allPages, downloadCsv } from '../utils/csv';
 import { formatPKR } from '../utils/format';
 import { CUSTOMER_TYPES, TYPE_BADGE, TYPE_LABEL, formatPhone } from '../utils/customer';
 
@@ -71,8 +71,9 @@ export default function Customers() {
 
   const exportCsv = async () => {
     try {
-      const all = await customersApi.list({ limit: 100 });
-      downloadCsv(all.items.map((c) => ({ code: c.code, name: c.name, phone: c.phone || '', type: c.customerType, city: c.city || '', creditLimit: c.creditLimit, owes: c.balance, active: c.isActive ? 'Yes' : 'No' })), 'customers.csv');
+      const all = await allPages(customersApi.list, { ...params, q: filters.q.trim() || undefined });
+      if (!all.length) return toast.info(tr('No entries found'));
+      downloadCsv(all.map((c) => ({ code: c.code, name: c.name, phone: c.phone || '', type: c.customerType, city: c.city || '', creditLimit: c.creditLimit, owes: c.balance, active: c.isActive ? 'Yes' : 'No' })), 'customers.csv');
     } catch (err) {
       toast.error(parseError(err).message);
     }

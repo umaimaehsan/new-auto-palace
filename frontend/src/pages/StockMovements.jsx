@@ -1,3 +1,4 @@
+import QuantityInput from '../components/ui/QuantityInput';
 import { tr } from '../i18n/tr';
 import ShowInsights from '../components/ui/ShowInsights';
 import { useEffect, useState } from 'react';
@@ -144,7 +145,7 @@ function AdjustmentForm({ startProductId, onPosted }) {
   const submit = async () => {
     const er = {};
     if (!product) er.product = tr('Select a product.');
-    if (quantity === '' || qty < 0 || (mode !== 'set' && qty <= 0)) er.quantity = tr('Enter a quantity.');
+    if (quantity === '' || !Number.isSafeInteger(qty) || qty < 0 || (mode !== 'set' && qty <= 0)) er.quantity = tr('Enter a quantity.');
     if (mode === 'decrease' && qty > current) er.quantity = tr('Only {v0} on hand.', { v0: current });
     if (!certified) er.certified = tr('Please confirm the physical check.');
     setErrors(er);
@@ -203,7 +204,7 @@ function AdjustmentForm({ startProductId, onPosted }) {
       </div>
 
       <FormField label={mode === 'set' ? tr('New quantity') : tr('Adjustment units')} error={errors.quantity} required>
-        {(p) => <input {...p} type="number" min="0" className={`input ${errors.quantity ? 'input-error' : ''}`} value={quantity} onChange={(e) => { setQuantity(e.target.value); setErrors((x) => ({ ...x, quantity: undefined })); }} />}
+        {(p) => <QuantityInput {...p} className={`input ${errors.quantity ? 'input-error' : ''}`} value={quantity} onChange={(e) => { setQuantity(e.target.value); setErrors((x) => ({ ...x, quantity: undefined })); }} />}
       </FormField>
       {product && quantity !== '' && <p className="text-body-sm text-muted">{tr('New stock level:')}{' '}<strong className={`tnum ${newLevel < 0 ? 'text-danger' : 'text-ink'}`}>{newLevel}</strong></p>}
 

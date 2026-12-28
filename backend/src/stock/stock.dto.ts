@@ -1,5 +1,5 @@
 import { Type } from 'class-transformer';
-import { IsIn, IsISO8601, IsNumber, IsOptional, IsString, IsUUID, Max, MaxLength, Min } from 'class-validator';
+import { IsIn, IsISO8601, IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min } from 'class-validator';
 import { PaginationDto } from '../common/dto/pagination.dto';
 import { MOVEMENT_TYPES } from './stock-movement.entity';
 
@@ -11,7 +11,7 @@ export class AdjustStockDto {
   mode: 'increase' | 'decrease' | 'set';
 
   @Type(() => Number)
-  @IsNumber({ maxDecimalPlaces: 3 }, { message: 'Quantity must be a number.' })
+  @IsInt({ message: 'Quantity must be a whole number.' })
   @Min(0) @Max(1000000)
   quantity: number;
 

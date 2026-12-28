@@ -1,3 +1,5 @@
+import { flushSync } from 'react-dom';
+import './supplier-print.css';
 import ShowInsights from '../components/ui/ShowInsights';
 import { tr } from '../i18n/tr';
 import { useState } from 'react';
@@ -37,7 +39,11 @@ function StatementTable({ rows }) {
             <tr key={r.id}>
               <td className="td whitespace-nowrap text-body-sm tnum">{shortDate(r.entryDate)}</td>
               <td className="td"><span className={badge}>{tr(label)}</span></td>
-              <td className="td min-w-[240px] text-body-sm">{r.description || '—'}</td>
+              <td className="td min-w-[240px] text-body-sm">{r.description || '—'}
+                {r.referenceId && <div className="statement-reference">
+                  #{r.id} · {[r.purchaseNumber, r.invoiceNumber, r.method, r.paymentReference, r.note, r.createdByUsername].filter(Boolean).join(' · ')}
+                </div>}
+              </td>
               <td className="td whitespace-nowrap text-end text-success tnum">{money(r.debit)}</td>
               <td className="td whitespace-nowrap text-end text-danger tnum">{money(r.credit)}</td>
               <td className="td whitespace-nowrap text-end text-label-lg tnum">{r.balanceAfter < 0 ? tr('{v0} adv.', { v0: formatPKR(-r.balanceAfter) }) : formatPKR(r.balanceAfter)}</td>
@@ -58,7 +64,8 @@ export default function SupplierLedger() {
   const [page, setPage] = useState(1);
   const [pay, setPay] = useState({ open: false, purchaseId: '' });
   const [refreshKey, setRefreshKey] = useState(0);
-  const [printRows, setPrintRows] = useState([]);
+  const [report, setReport] = useState(null);
+  const [printing, setPrinting] = useState(false);
   const search = useDebounce(filters.q);
 
   const query = { ...filters, q: search };
@@ -72,27 +79,29 @@ export default function SupplierLedger() {
   if (statement.error && !statement.data) return <div className="card"><ErrorState error={statement.error} onRetry={statement.reload} title={tr('Could not load the statement')} /></div>;
   const { supplier: s, items, meta, summary } = statement.data;
 
+  const reportQuery = { ...query, q: filters.q.trim() || undefined };
   const exportCsv = async () => {
     try {
-      downloadCsv(await suppliersApi.exportLedger(id, query), `ledger-${s.name.replace(/\s+/g, '-').toLowerCase()}.csv`);
+      const rows = await suppliersApi.exportLedger(id, reportQuery);
+      if (!rows.length) return toast.info(tr('No entries found'));
+      downloadCsv(rows, `ledger-${s.name.replace(/\s+/g, '-').toLowerCase()}.csv`);
     } catch (err) {
       toast.error(parseError(err).message);
     }
   };
 
-  // Print all rows of the filtered period (not only the page on screen)
   const print = async () => {
+    setPrinting(true);
     try {
-      const rows = [];
-      for (let p = 1; p <= 20; p += 1) {
-        const res = await suppliersApi.ledger(id, { ...query, page: p, limit: 100 });
-        rows.push(...res.items);
-        if (p >= res.meta.totalPages) break;
-      }
-      setPrintRows(rows);
-      setTimeout(() => window.print(), 150);
+      const data = await suppliersApi.fullStatement(id, reportQuery);
+      // Commit the complete report before the browser captures the print DOM.
+      flushSync(() => setReport({ ...data, query: reportQuery }));
+      await document.fonts?.ready;
+      window.print();
     } catch (err) {
       toast.error(parseError(err).message);
+    } finally {
+      setPrinting(false);
     }
   };
 
@@ -106,7 +115,7 @@ export default function SupplierLedger() {
         <PageHeader title={tr('Supplier Ledger')} badges={<><span className="badge-success !rounded">{tr('Entries cannot be edited')}</span><span className="badge-info tnum">{tr(s.balance < 0 ? 'Advance' : 'Balance')}: {formatPKR(Math.abs(s.balance))}</span></>}
           subtitle={tr('Every purchase and payment with this supplier, in the order it was recorded.')}
           actions={<>
-            <button className="btn-secondary" onClick={print}><span className="material-symbols-outlined">print</span>{tr('Print Statement')}</button>
+            <button className="btn-secondary" disabled={printing} onClick={print}><span className="material-symbols-outlined">print</span>{tr('Print Statement')}</button>
             {can('data.export') && <button className="btn-secondary" onClick={exportCsv}><span className="material-symbols-outlined">download</span>{tr('Export CSV')}</button>}
             {can('supplier.manage') && <button className="btn-primary" onClick={() => setPay({ open: true, purchaseId: '' })}><span className="material-symbols-outlined">add_card</span>{tr('Record Payment')}</button>}
           </>} />
@@ -185,14 +194,18 @@ export default function SupplierLedger() {
         </div>
       </div>
 
-      {/* Print layout: only visible when printing. Contains every row of the period. */}
-      <div className="hidden print:block">
+      {report && <div className="supplier-print hidden print:block">
         <h1 className="text-headline-md">{tr('New Auto Palace — Supplier statement')}</h1>
-        <p className="mt-1">{s.name} · {s.phone}{s.city ? ` · ${s.city}` : ''}</p>
-        <p className="mb-3 text-body-sm">{filters.from || filters.to ? tr('Period: {v0} to {v1} · ', { v0: filters.from || 'start', v1: filters.to || 'today' }) : ''}{tr('Printed {v0} · Balance now:', { v0: new Date().toLocaleDateString('en-GB') })}{' '}<strong>{formatPKR(s.balance)}</strong></p>
-        <StatementTable rows={printRows} />
-        <p className="mt-3 text-end text-label-lg">{tr('Totals — Paid {v0} · Bought {v1}', { v0: formatPKR(summary.totalDebit), v1: formatPKR(summary.totalCredit) })}</p>
-      </div>
+        <h2 className="mt-2 text-headline-sm">{report.supplier.name}</h2>
+        <p>{[report.supplier.contactPerson, report.supplier.phone, report.supplier.address, report.supplier.city].filter(Boolean).join(' · ')}</p>
+        <p>{tr('From')} {report.query.from || '—'} · {tr('To')} {report.query.to || '—'} · {tr(TYPES[report.query.type]?.[0] || 'All entries')} {report.query.q || ''} · {report.items.length} {tr('entries')}</p>
+        <p>{tr('Opening balance')} {formatPKR(report.summary.balanceForward)} · {tr('Closing balance')} {formatPKR(report.summary.balanceAtEnd)} · {tr('Current balance')} {formatPKR(report.supplier.balance)}</p>
+        <p>{tr('Total purchases')} {formatPKR(report.supplier.totalPurchased)} · {tr('Total paid')} {formatPKR(report.supplier.totalPaid)} · {tr('Unpaid bills')} {report.supplier.openBills} ({formatPKR(report.supplier.openBillsDue)})</p>
+        <p className="mb-3">{tr('Printed')} {new Date().toLocaleDateString('en-GB')} · {tr('Negative balances are advances. Period balances include all entry types.')}</p>
+        <StatementTable rows={report.items} />
+        {!report.items.length && <p>{tr('No entries found')}</p>}
+        <p className="mt-3 text-end font-bold">{tr('Totals for this view')} · {tr('Paid (Debit)')} {formatPKR(report.summary.totalDebit)} · {tr('Bought (Credit)')} {formatPKR(report.summary.totalCredit)}</p>
+      </div>}
 
       <PaymentModal open={pay.open} supplier={s} presetPurchaseId={pay.purchaseId} onClose={() => setPay({ open: false, purchaseId: '' })} onSaved={onPaid} />
     </>

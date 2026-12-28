@@ -30,7 +30,7 @@ export class SuppliersService {
 
   // ------------------------------------------------------------ READ
   async findAll(q: QuerySuppliersDto) {
-    const qb = this.suppliers.createQueryBuilder('s').orderBy('s.name', 'ASC');
+    const qb = this.suppliers.createQueryBuilder('s').orderBy('s.name', 'ASC').addOrderBy('s.id', 'ASC');
     if (q.status) qb.andWhere('s.isActive = :active', { active: q.status === 'active' });
     if (q.hasBalance) qb.andWhere(`${BALANCE_SQL} > 0`);
     if (q.q) qb.andWhere('(s.name ILIKE :q OR s.contactPerson ILIKE :q OR s.phone ILIKE :q OR s.city ILIKE :q)', { q: `%${q.q}%` });
@@ -200,9 +200,22 @@ export class SuppliersService {
     return { supplier, ...(await this.ledger.statement(id, q)) };
   }
 
+  async fullStatement(id: string, q: QueryLedgerDto) {
+    const supplier = await this.findOne(id);
+    return { supplier, ...(await this.ledger.report(id, q)) };
+  }
+
   async exportStatement(id: string, q: QueryLedgerDto) {
-    await this.findOne(id); // 404 if missing
-    return this.ledger.exportRows(id, q);
+    const { supplier, items, summary } = await this.fullStatement(id, q);
+    return items.map(r => ({
+      supplier: supplier.name, contact: supplier.contactPerson, phone: supplier.phone, city: supplier.city, address: supplier.address,
+      entryId: r.id, date: r.entryDate, type: r.entryType, description: r.description, bill: r.purchaseNumber,
+      supplierInvoice: r.invoiceNumber, method: r.method, paymentReference: r.paymentReference, note: r.note,
+      debit: r.debit, credit: r.credit, balance: r.balanceAfter, recordedBy: r.createdByUsername,
+      recordedAt: r.createdAt, referenceType: r.referenceType, referenceId: r.referenceId,
+      periodFrom: q.from ?? '', periodTo: q.to ?? '', openingBalance: summary.balanceForward,
+      periodClosingBalance: summary.balanceAtEnd, currentBalance: supplier.balance,
+    }));
   }
 
   // ------------------------------------------------------------ helpers

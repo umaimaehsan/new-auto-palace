@@ -34,6 +34,7 @@ import {
 } from '../common/utils/money';
 
 import { nextDocumentNumber } from '../common/utils/document-number';
+import { BusinessInsightsService } from '../business-insights/business-insights.service';
 
 @Injectable()
 export class SalesService {
@@ -49,6 +50,7 @@ export class SalesService {
     private readonly audit: AuditService,
     private readonly email: EmailService,
     private readonly notifications: NotificationsService,
+    private readonly insights: BusinessInsightsService,
   ) {}
 
   // ============================================================
@@ -119,7 +121,7 @@ export class SalesService {
         const quantity = Number(item.quantity);
 
         if (
-          !Number.isFinite(quantity) ||
+          !Number.isSafeInteger(quantity) ||
           quantity <= 0
         ) {
           throw new BadRequestException(
@@ -180,7 +182,7 @@ export class SalesService {
 
       if (
         discountValue > 0 &&
-        !user.permissions.includes(P.DISCOUNT_APPLY)
+        !user.permissions.includes(P.DISCOUNT_APPLY) && !dto.approvalRequestId
       ) {
         throw new ForbiddenException(
           'You do not have permission to apply discounts.',
@@ -313,6 +315,11 @@ export class SalesService {
           createdByUsername: actor.username,
         }),
       );
+
+      if (discount > 0 && !user.permissions.includes(P.DISCOUNT_APPLY)) {
+        if (!dto.approvalRequestId) throw new ForbiddenException('A manager-approved discount request is required.');
+        await this.insights.validateAndUseApproval(dto.approvalRequestId, subtotal, discountType, discountValue, actor, sale.id, em);
+      }
 
       // --------------------------------------------------------
       // SAVE SALE ITEMS

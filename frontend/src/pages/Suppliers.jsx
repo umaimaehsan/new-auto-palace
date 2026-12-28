@@ -19,7 +19,7 @@ import { EmptyState, ErrorState, LoadingState } from '../components/ui/States';
 import SupplierFormModal from '../components/suppliers/SupplierFormModal';
 import SupplierPanel from '../components/suppliers/SupplierPanel';
 import PaymentModal from '../components/suppliers/PaymentModal';
-import { downloadCsv } from '../utils/csv';
+import { allPages, downloadCsv } from '../utils/csv';
 import { formatPKR } from '../utils/format';
 
 /**
@@ -65,8 +65,11 @@ export default function Suppliers() {
 
   const exportCsv = async () => {
     try {
-      const all = await suppliersApi.list({ limit: 100 });
-      downloadCsv(all.items.map((s) => ({ name: s.name, contactPerson: s.contactPerson || '', phone: s.phone, city: s.city || '', address: s.address || '', owedToSupplier: s.balance, totalPurchased: s.totalPurchased, active: s.isActive ? 'Yes' : 'No' })), 'suppliers.csv');
+      const all = await allPages(suppliersApi.list, { ...params, q: filters.q.trim() || undefined });
+      if (!all.length) return toast.info(tr('No entries found'));
+      downloadCsv(all.map(s => ({ name: s.name, contactPerson: s.contactPerson || '', phone: s.phone, city: s.city || '',
+        address: s.address || '', owedToSupplier: s.balance, totalPurchased: s.totalPurchased, bills: s.billCount,
+        notes: s.notes || '', active: s.isActive ? 'Yes' : 'No' })), 'suppliers.csv');
     } catch (err) {
       toast.error(parseError(err).message);
     }

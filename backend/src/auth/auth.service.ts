@@ -27,13 +27,14 @@ export class AuthService {
   }
 
   async login(dto: LoginDto, actor: RequestActor) {
-    const user = await this.users
+    const matches = await this.users
       .createQueryBuilder('u')
       .addSelect('u.passwordHash')
       .leftJoinAndSelect('u.role', 'role')
       .leftJoinAndSelect('role.permissions', 'perm')
-      .where('(u.username = :id OR u.email = :id)', { id: dto.identifier })
-      .getOne();
+      .where('(u.username = :id OR LOWER(u.email) = :id)', { id: dto.identifier })
+      .getMany();
+    const user = matches.length === 1 ? matches[0] : undefined;
 
     const ok = await bcrypt.compare(dto.password, user?.passwordHash ?? DUMMY_HASH);
     if (!user || !ok) {

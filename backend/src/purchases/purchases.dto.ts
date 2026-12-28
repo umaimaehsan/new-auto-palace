@@ -1,6 +1,6 @@
 import { PartialType } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
-import { ArrayMaxSize, ArrayMinSize, IsArray, IsIn, IsNumber, IsOptional, IsString, IsUUID, Max, MaxLength, Min, MinLength, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsIn, IsInt, IsNumber, IsOptional, IsString, IsUUID, Max, MaxLength, Min, MinLength, ValidateNested } from 'class-validator';
 import { PaginationDto } from '../common/dto/pagination.dto';
 import { IsDateOnly } from '../common/dto/date-only.decorator';
 import { PAYMENT_METHODS } from '../suppliers/supplier.entities';
@@ -14,7 +14,7 @@ export class PurchaseItemDto {
   productId: string;
 
   @Type(() => Number)
-  @IsNumber({ maxDecimalPlaces: 3 }, { message: 'Quantity must be a number.' }) @Min(0.001, { message: 'Quantity must be more than 0.' }) @Max(1_000_000)
+  @IsInt({ message: 'Quantity must be a whole number.' }) @Min(1, { message: 'Quantity must be more than 0.' }) @Max(1_000_000)
   quantity: number;
 
   @Type(() => Number)

@@ -54,7 +54,7 @@ export class CustomersService implements OnApplicationBootstrap {
 
   // ------------------------------------------------------------ READ
   async findAll(q: QueryCustomersDto) {
-    const qb = this.customers.createQueryBuilder('c').orderBy('c.isWalkIn', 'DESC').addOrderBy('c.name', 'ASC');
+    const qb = this.customers.createQueryBuilder('c').orderBy('c.isWalkIn', 'DESC').addOrderBy('c.name', 'ASC').addOrderBy('c.id', 'ASC');
     if (q.customerType) qb.andWhere('c.customerType = :type', { type: q.customerType });
     if (q.status) qb.andWhere('c.isActive = :active', { active: q.status === 'active' });
     if (q.hasBalance) qb.andWhere(`${BALANCE_SQL} > 0`);
@@ -217,8 +217,8 @@ export class CustomersService implements OnApplicationBootstrap {
       );
       return { payment, balanceAfter: row.balanceAfter, customerName: customer.name, email: customer.email };
     });
-    const emailSent = await this.email.sendPaymentReceipt({ to: result.email, customerName: result.customerName, amount, method: dto.method, reference: dto.reference, balanceAfter: Number(result.balanceAfter), paymentDate: result.payment.paymentDate });
-    return { payment: result.payment, balanceAfter: result.balanceAfter, emailSent };
+    const emailSent = await this.email.sendPaymentReceipt({ to: result.email, customerName: result.customerName, amount, method: dto.method, reference: dto.reference, balanceAfter: Number(result.balanceAfter), paymentDate: result.payment.paymentDate }).catch(() => false);
+    return { payment: result.payment, balanceAfter: result.balanceAfter, emailSent, emailRequested: !!result.email };
   }
 
   // ------------------------------------------------------------ LEDGER

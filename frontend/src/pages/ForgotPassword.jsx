@@ -30,9 +30,13 @@ export default function ForgotPassword() {
   return (
     <AuthCard title={tr('Forgot password')} subtitle={tr('We will email you a link that works once, for 30 minutes.')}>
       {sent ? (
+        <div className="space-y-3">
         <p role="status" className="rounded-lg border border-info-line bg-info-bg p-3 text-body-md text-info-fg">
-          {tr('If an account with an email matches, a reset link has been sent. Otherwise ask the shop owner to reset your password.')}
+          {tr('If your staff account has an email address, check its inbox and spam folder for a reset link.')}
         </p>
+        <p className="text-body-sm text-muted">{tr('No email? Ask the owner to check your saved staff email or reset your password in Staff & Access.')}</p>
+        <button type="button" className="btn-secondary" onClick={() => setSent(false)}>{tr('Try again')}</button>
+        </div>
       ) : (
         <form onSubmit={submit} noValidate className="space-y-4">
           <FormField label={tr('Username or Email')} error={error} required>
@@ -42,6 +46,7 @@ export default function ForgotPassword() {
           <p className="text-body-sm text-muted">{tr('No email on your account? Ask the shop owner to reset your password.')}</p>
         </form>
       )}
+      <Link to="/reset-password" className="mt-4 block text-label-md text-primary">{tr('Paste reset link')}</Link>
       <Link to="/login" className="mt-5 inline-block text-label-md text-primary hover:underline">{tr('Back to login')}</Link>
     </AuthCard>
   );

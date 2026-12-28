@@ -49,6 +49,7 @@ export const P = {
   EXPENSE_VIEW: 'expense.view',
   EXPENSE_CREATE: 'expense.create',
   REPORT_VIEW: 'report.view',
+  APPROVAL_MANAGE: 'approval.manage',
 
   COST_VIEW: 'cost.view',
   PROFIT_VIEW: 'profit.view',
@@ -115,6 +116,7 @@ export const PERMISSION_CATALOG: PermissionDef[] = [
   { code: P.EXPENSE_VIEW, module: M.FIN, label: 'View expenses', description: 'Browse shop expenses.' },
   { code: P.EXPENSE_CREATE, module: M.FIN, label: 'Record expenses', description: 'Add new expense entries.' },
   { code: P.REPORT_VIEW, module: M.FIN, label: 'View reports', description: 'Sales, stock, receivable and payable reports.' },
+  { code: P.APPROVAL_MANAGE, module: M.POS, label: 'Review discount approvals', description: 'Approve or reject staff discount requests.' },
 
   { code: P.COST_VIEW, module: M.RES, label: 'See purchase cost (COGS)', description: 'Wholesale purchase cost is masked without this.', sensitive: true },
   { code: P.PROFIT_VIEW, module: M.RES, label: 'See profit & margins', description: 'Profit reports and margin analytics.', sensitive: true },
@@ -156,7 +158,7 @@ export const SYSTEM_ROLES: SystemRoleDef[] = [
       P.PRODUCT_EDIT, P.INVENTORY_VIEW, P.STOCK_ADJUST, P.STOCK_RECEIVE, P.DATA_EXPORT,
       P.PURCHASE_VIEW, P.PURCHASE_CREATE, P.SUPPLIER_VIEW, P.SUPPLIER_MANAGE, P.SUPPLIER_LEDGER_VIEW,
       P.CUSTOMER_VIEW, P.CUSTOMER_MANAGE, P.CUSTOMER_LEDGER_VIEW, P.CUSTOMER_CREDIT, P.EXPENSE_VIEW, P.EXPENSE_CREATE,
-      P.REPORT_VIEW, P.USER_VIEW, P.SETTINGS_VIEW,
+      P.REPORT_VIEW, P.APPROVAL_MANAGE, P.USER_VIEW, P.SETTINGS_VIEW,
     ],
   },
   {

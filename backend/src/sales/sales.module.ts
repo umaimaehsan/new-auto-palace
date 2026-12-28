@@ -14,6 +14,7 @@ import { SalesReturnsController } from './sales-returns.controller';
 import { StockModule } from '../stock/stock.module';
 import { CustomersModule } from '../customers/customers.module';
 import { AuditModule } from '../audit/audit.module';
+import { BusinessInsightsModule } from '../business-insights/business-insights.module';
 
 @Module({
   imports: [
@@ -24,6 +25,7 @@ import { AuditModule } from '../audit/audit.module';
     StockModule,
     CustomersModule,
     AuditModule,
+    BusinessInsightsModule,
   ],
   controllers: [
     SalesController,

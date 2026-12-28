@@ -1,5 +1,17 @@
 /* Urdu for tr(). The English phrase is the key. */
 export default {
+ "No recovery email": "پاس ورڈ بحال کرنے کے لیے ای میل موجود نہیں",
+ "Enter a whole number.": "صرف مکمل عدد درج کریں۔",
+ "Paste reset link": "پاس ورڈ بحالی کا لنک پیسٹ کریں",
+ "Paste the complete link from your reset email.": "ای میل میں موجود مکمل لنک پیسٹ کریں۔",
+ "Request a new link": "نیا لنک منگوائیں",
+ "If your staff account has an email address, check its inbox and spam folder for a reset link.": "اگر آپ کے اکاؤنٹ میں ای میل درج ہے تو لنک کے لیے ان باکس اور اسپیم فولڈر دیکھیں۔",
+ "No email? Ask the owner to check your saved staff email or reset your password in Staff & Access.": "ای میل نہیں آئی؟ مالک سے ای میل چیک کروائیں یا پاس ورڈ تبدیل کروائیں۔",
+ "Negative balances are advances. Period balances include all entry types.": "منفی بیلنس پیشگی ادائیگی ہے۔ مدت کے بیلنس میں تمام اندراجات شامل ہیں۔",
+ "Closing balance": "اختتامی بیلنس",
+ "Printed": "پرنٹ کی تاریخ",
+ "Continue": "جاری رکھیں",
+ "Current balance": "موجودہ بیلنس",
  "{v0}% remaining": "{v0}% باقی",
  "{v0} per unit": "فی یونٹ {v0}",
  "Low markup": "کم مارک اپ",

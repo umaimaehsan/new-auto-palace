@@ -51,6 +51,14 @@ describe('CustomerFormModal', () => {
     expect(customersApi.create).not.toHaveBeenCalled();
   });
 
+  it('sends a null email when an existing address is cleared', async () => {
+    customersApi.update.mockResolvedValue({ id: '1', name: 'Tariq Motors' });
+    renderForm({ customer: { id: '1', name: 'Tariq Motors', email: 'old@example.com', customerType: 'retail', creditLimit: 0 } });
+    await userEvent.clear(screen.getByLabelText(/email address/i));
+    await userEvent.click(screen.getByRole('button', { name: /save changes/i }));
+    await waitFor(() => expect(customersApi.update).toHaveBeenCalledWith('1', expect.objectContaining({ email: null })));
+  });
+
   it('hides credit limit and opening balance without the permission', () => {
     renderForm();
     expect(screen.queryByLabelText(/credit limit/i)).not.toBeInTheDocument();

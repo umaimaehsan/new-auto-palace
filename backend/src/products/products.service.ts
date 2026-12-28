@@ -103,15 +103,21 @@ export class ProductsService {
   // Cards on top of the Inventory screen
   async stats(user: AuthenticatedUser) {
     const base = () => this.products.createQueryBuilder('p').where('p.isActive = true');
+    // All four counts use the same active-product population and mutually exclusive
+    // stock bands. `inStock` means quantity > 0 (including low stock), matching the
+    // Inventory card helper text. `safe` means quantity > minimumStock.
     const total = await base().getCount();
     const out = await base().andWhere('p.currentStock <= 0').getCount();
     const low = await base().andWhere('p.currentStock > 0 AND p.currentStock <= p.minimumStock').getCount();
+    const safe = await base().andWhere('p.currentStock > p.minimumStock').getCount();
     const value = await base()
       .select('COALESCE(SUM(p.currentStock * p.costPrice),0)', 'cost')
       .addSelect('COALESCE(SUM(p.currentStock * p.salePrice),0)', 'retail')
       .getRawOne();
     return {
-      total, out, low, inStock: total - out,
+      total, out, low, safe, inStock: safe + low,
+      // Defensive invariant: these bands must always add up to total.
+      countedTotal: safe + low + out,
       stockValueAtCost: canSeeCost(user) ? Number(value.cost) : null, // owner-only
       stockValueAtRetail: Number(value.retail),
     };

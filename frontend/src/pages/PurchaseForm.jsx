@@ -1,3 +1,4 @@
+import QuantityInput from '../components/ui/QuantityInput';
 import { tr } from '../i18n/tr';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -70,7 +71,7 @@ export default function PurchaseForm() {
     if (!head.supplierId) er.supplierId = tr('Select a supplier.');
     if (!head.purchaseDate) er.purchaseDate = tr('Select the bill date.');
     if (lines.length === 0) er.items = tr('Add at least one product.');
-    else if (lines.some((l) => !(Number(l.quantity) > 0))) er.items = tr('Every quantity must be more than 0.');
+    else if (lines.some((l) => !Number.isSafeInteger(Number(l.quantity)) || Number(l.quantity) <= 0)) er.items = tr('Every quantity must be more than 0.');
     else if (lines.some((l) => l.unitCost === '' || Number(l.unitCost) < 0 || Number.isNaN(Number(l.unitCost)))) er.items = tr('Enter a unit cost (0 or more) for every product.');
     if (totals.discountTooHigh) er.discount = tr('Discount is more than the items total.');
     if (totals.paidTooHigh) er.paidAmount = tr('Paid amount is more than the bill total.');
@@ -167,7 +168,7 @@ export default function PurchaseForm() {
                     {lines.map((l, i) => (
                       <tr key={l.productId}>
                         <td className="td"><p className="text-label-lg">{l.name}</p><p className="font-mono text-body-sm text-muted">{l.sku}{l.onShelf !== null && tr(' · On shelf: {v0}', { v0: l.onShelf })}</p></td>
-                        <td className="td"><input aria-label={tr('Quantity of {v0}', { v0: l.name })} type="number" min="0" step="any" inputMode="decimal" className="input !h-10" value={l.quantity} onChange={(e) => setLine(l.productId, 'quantity', e.target.value)} /></td>
+                        <td className="td"><QuantityInput aria-label={tr('Quantity of {v0}', { v0: l.name })} className="input !h-10" value={l.quantity} onChange={(e) => setLine(l.productId, 'quantity', e.target.value)} /></td>
                         <td className="td"><input aria-label={tr('Unit cost of {v0}', { v0: l.name })} type="number" min="0" step="0.01" inputMode="decimal" className="input !h-10" value={l.unitCost} onChange={(e) => setLine(l.productId, 'unitCost', e.target.value)} placeholder="0" /></td>
                         <td className="td whitespace-nowrap text-end text-label-lg tnum">{formatPKR(totals.lineTotals[i])}</td>
                         <td className="td"><button type="button" className="btn-ghost !h-8 !px-2 text-danger" onClick={() => removeLine(l.productId)} aria-label={tr('Remove {v0}', { v0: l.name })}><span className="material-symbols-outlined">delete</span></button></td>

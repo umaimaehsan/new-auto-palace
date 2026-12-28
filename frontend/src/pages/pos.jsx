@@ -1,3 +1,5 @@
+import QuantityInput from '../components/ui/QuantityInput';
+import JazzCashAccount from "../components/customers/JazzCashAccount";
 import { CreditFuel } from '../components/ui/FuelGauge';
 import { tr } from '../i18n/tr';
 import PageHeader from '../components/ui/PageHeader';
@@ -39,14 +41,14 @@ export default function POS() {
   // Discount
   const [discountType, setDiscountType] = useState('amount');
   const [discount, setDiscount] = useState('0');
+  const [approvalRequestId, setApprovalRequestId] = useState('');
 
   // Payment
   const [paymentMethod, setPaymentMethod] = useState('cash');
   const [amountReceived, setAmountReceived] = useState('');
   const [jazzCashReference, setJazzCashReference] = useState('');
   const [jazzCashVerified, setJazzCashVerified] = useState(false);
-  const jazzCashAccountTitle = import.meta.env.VITE_JAZZCASH_ACCOUNT_TITLE || '';
-  const jazzCashMobileNumber = import.meta.env.VITE_JAZZCASH_MOBILE_NUMBER || '';
+
 
   const money = (value) =>
     Number(value || 0).toLocaleString('en-PK', {
@@ -113,6 +115,7 @@ export default function POS() {
 
     if (!term) {
       setProducts([]);
+      setLoading(false);
       setError('');
       return;
     }
@@ -156,7 +159,7 @@ export default function POS() {
   // ============================================================
 
   const addToCart = (product) => {
-    if (Number(product.currentStock) <= 0) return;
+    if (Number(product.currentStock) < 1) return;
 
     setCart((current) => {
       const existing = current.find(
@@ -165,14 +168,14 @@ export default function POS() {
 
       if (existing) {
         if (
-          existing.quantity >= Number(product.currentStock)
+          Number(existing.quantity) + 1 > Number(product.currentStock)
         ) {
           return current;
         }
 
         return current.map((item) =>
           item.id === product.id
-            ? { ...item, quantity: item.quantity + 1 }
+            ? { ...item, quantity: Number(item.quantity) + 1 }
             : item
         );
       }
@@ -203,10 +206,7 @@ export default function POS() {
         item.id === id
           ? {
               ...item,
-              quantity: Math.min(
-                Math.max(1, value || 1),
-                item.stock
-              ),
+              quantity: quantity === '' ? '' : Math.min(value, Math.floor(item.stock)),
             }
           : item
       )
@@ -243,7 +243,8 @@ export default function POS() {
     ? discountValue
     : 0;
 
-  const discountAmount = canApplyDiscount
+  const hasDiscountAuthority = canApplyDiscount || !!approvalRequestId.trim();
+  const discountAmount = hasDiscountAuthority
     ? discountType === 'percentage'
       ? (subtotal * safeDiscountValue) / 100
       : safeDiscountValue
@@ -307,7 +308,7 @@ export default function POS() {
     jazzCashPaymentValid;
 
   const saleReady =
-    cart.length > 0 &&
+    cart.length > 0 && cart.every(item => Number.isSafeInteger(item.quantity) && item.quantity > 0) &&
     !!selectedCustomer &&
     paymentValid;
 
@@ -336,9 +337,10 @@ export default function POS() {
         })),
 
         discountType,
-        discount: canApplyDiscount
+        discount: hasDiscountAuthority
           ? safeDiscountValue
           : 0,
+        approvalRequestId: !canApplyDiscount && approvalRequestId.trim() ? approvalRequestId.trim() : undefined,
 
         paidAmount,
 
@@ -600,10 +602,10 @@ export default function POS() {
                 <button
                   type="button"
                   onClick={() => addToCart(product)}
-                  disabled={Number(product.currentStock) <= 0}
+                  disabled={Number(product.currentStock) < 1}
                   className="rounded-lg bg-orange-500 px-4 py-2 font-medium text-white hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  {Number(product.currentStock) <= 0
+                  {Number(product.currentStock) < 1
                     ? tr('Out of Stock')
                     : tr('Add to Cart')}
                 </button>
@@ -679,10 +681,8 @@ export default function POS() {
                   </div>
 
                   <div className="mt-3 flex items-center justify-between">
-                    <input
-                      type="number"
-                      min="1"
-                      max={item.stock}
+                    <QuantityInput
+                      aria-label={tr('Quantity of {v0}', { v0: item.name })}
                       value={item.quantity}
                       onChange={(e) =>
                         changeQuantity(item.id, e.target.value)
@@ -756,9 +756,21 @@ export default function POS() {
                 )}
               </div>
             ) : (
-              <p className="rounded-lg bg-subtle p-3 text-sm text-muted">
-                {tr('You do not have permission to apply discounts.')}
-              </p>
+              <div className="space-y-3 rounded-lg border border-line bg-subtle p-3">
+                <p className="text-sm text-muted">{tr('A manager must approve the discount first. Request approval from Business Insights, then enter the approved values and request ID here.')}</p>
+                <div>
+                  <label className="mb-1 block text-sm text-muted">{tr('Approved discount type')}</label>
+                  <select value={discountType} onChange={e=>setDiscountType(e.target.value)} className="w-full rounded-lg border border-field bg-panel px-3 py-2"><option value="amount">{tr('Fixed Amount (Rs.)')}</option><option value="percentage">{tr('Percentage (%)')}</option></select>
+                </div>
+                <div>
+                  <label className="mb-1 block text-sm text-muted">{tr('Approved discount value')}</label>
+                  <input type="number" min="0" step="0.01" value={discount} onChange={e=>setDiscount(e.target.value)} className="w-full rounded-lg border border-field bg-panel px-3 py-2" />
+                </div>
+                <div>
+                  <label className="mb-1 block text-sm text-muted">{tr('Manager approval request ID')}</label>
+                  <input value={approvalRequestId} onChange={e=>setApprovalRequestId(e.target.value)} placeholder={tr('Paste approved request ID')} className="w-full rounded-lg border border-field bg-panel px-3 py-2" />
+                </div>
+              </div>
             )}
           </div>
 
@@ -799,10 +811,7 @@ export default function POS() {
                     <p className="font-semibold text-ink">{tr('Personal JazzCash Transfer')}</p>
                     <p className="mt-1 text-xs text-muted">{tr('Ask the customer to transfer the amount, then verify the incoming transaction in your own JazzCash app before completing this sale.')}</p>
                   </div>
-                  <div className="rounded-md bg-panel p-3 text-sm">
-                    <p><span className="text-muted">{tr('Account title:')}</span> <strong>{jazzCashAccountTitle || tr('Set VITE_JAZZCASH_ACCOUNT_TITLE')}</strong></p>
-                    <p className="mt-1"><span className="text-muted">{tr('JazzCash number:')}</span> <strong>{jazzCashMobileNumber || tr('Set VITE_JAZZCASH_MOBILE_NUMBER')}</strong></p>
-                  </div>
+                  <JazzCashAccount />
                   <div>
                     <label className="mb-1 block text-sm text-ink-2">{tr('Transaction ID / Reference')}</label>
                     <input value={jazzCashReference} onChange={(e) => { setJazzCashReference(e.target.value); setJazzCashVerified(false); }} maxLength={100} placeholder={tr('Enter reference shown in your JazzCash transaction history')} className="w-full rounded-lg border border-field px-3 py-2 outline-none focus:border-orange-500" />

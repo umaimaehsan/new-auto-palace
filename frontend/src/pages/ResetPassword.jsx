@@ -9,7 +9,20 @@ import { tr } from '../i18n/tr';
 
 export default function ResetPassword() {
   const { hash } = useLocation();
-  const token = new URLSearchParams(hash.slice(1)).get('token') || '';
+  const [token, setToken] = useState(() => new URLSearchParams(hash.slice(1)).get('token') || '');
+  const [pasted, setPasted] = useState('');
+  const useLink = (e) => {
+    e.preventDefault();
+    const value = pasted.trim();
+    const candidate = value.includes('#') ? new URLSearchParams(value.split('#')[1]).get('token') : value;
+    if (!/^[a-f0-9]{64}$/.test(candidate || '')) {
+      setError(tr('Paste the complete link from your reset email.'));
+      return;
+    }
+    setToken(candidate);
+    setPasted('');
+    setError('');
+  };
   const [password, setPassword] = useState('');
   const [again, setAgain] = useState('');
   const [busy, setBusy] = useState(false);
@@ -34,7 +47,12 @@ export default function ResetPassword() {
   return (
     <AuthCard title={tr('Choose a new password')}>
       {done ? <p role="status" className="rounded-lg border border-ok-line bg-ok-bg p-3 text-body-md text-ok-fg">{tr('Your password has been changed. You can sign in now.')}</p>
-        : !token ? <p role="alert" className="text-body-md text-bad-fg">{tr('This reset link is not valid or has expired. Please ask for a new one.')}</p>
+        : !/^[a-f0-9]{64}$/.test(token) ? <form className="space-y-4" onSubmit={useLink}>
+            <FormField label={tr('Paste reset link')} error={error} required>
+              {(p) => <input {...p} type="password" autoComplete="off" className="input" value={pasted} onChange={e => setPasted(e.target.value)} />}
+            </FormField>
+            <button className="btn-primary w-full">{tr('Continue')}</button>
+          </form>
           : (
             <form onSubmit={submit} noValidate className="space-y-4">
               <FormField label={tr('New password')} hint={tr(PASSWORD_HINT)} required>
@@ -47,6 +65,7 @@ export default function ResetPassword() {
               <button className="btn-primary w-full" disabled={busy}>{tr(busy ? 'Saving…' : 'Change password')}</button>
             </form>
           )}
+      {!done && <Link to="/forgot-password" className="mt-4 block text-label-md text-primary">{tr('Request a new link')}</Link>}
       <Link to="/login" className="mt-5 inline-block text-label-md text-primary hover:underline">{tr('Back to login')}</Link>
     </AuthCard>
   );

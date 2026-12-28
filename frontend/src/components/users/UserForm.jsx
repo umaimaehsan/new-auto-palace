@@ -51,7 +51,7 @@ export default function UserForm({ user, roles, workstations, onSaved, onCancel 
     setServerError(null);
     if (!validate()) return;
     setBusy(true);
-    const body = { fullName: form.fullName.trim(), phone: form.phone, email: form.email, employeeCode: form.employeeCode, roleId: form.roleId, assignedWorkstation: form.assignedWorkstation };
+    const body = { fullName: form.fullName.trim(), phone: form.phone.trim() || null, email: form.email.trim() || null, employeeCode: form.employeeCode.trim() || null, roleId: form.roleId, assignedWorkstation: form.assignedWorkstation || null };
     try {
       const saved = editing ? await usersApi.update(user.id, body) : await usersApi.create({ ...body, username: form.username, password: form.password, mustChangePassword: form.mustChangePassword });
       toast.success(editing ? tr('{v0} updated.', { v0: saved.fullName }) : tr('{v0} created. Share the temporary password in person.', { v0: saved.fullName }));

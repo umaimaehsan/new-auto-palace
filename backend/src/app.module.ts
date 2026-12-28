@@ -40,8 +40,10 @@ import { EmailModule } from './email/email.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { NOTIFICATION_ENTITIES } from './notifications/notification.entities';
 import { PasswordResetToken } from './auth/password-reset-token.entity';
+import { BusinessInsightsModule } from './business-insights/business-insights.module';
+import { DiscountApprovalRequest } from './business-insights/approval-request.entity';
 /** Register every entity here so TypeORM sees them. Each later module appends its entities. */
-export const ENTITIES = [User, Role, Permission, AuditLog, ...CATALOG_ENTITIES, ...PRODUCT_ENTITIES, StockMovement, ImportBatch, DocumentSequence, ...SUPPLIER_ENTITIES, ...PURCHASE_ENTITIES, ...CUSTOMER_ENTITIES,...SALES_ENTITIES,...SALES_RETURN_ENTITIES, DashboardTask, ...NOTIFICATION_ENTITIES, PasswordResetToken];
+export const ENTITIES = [User, Role, Permission, AuditLog, ...CATALOG_ENTITIES, ...PRODUCT_ENTITIES, StockMovement, ImportBatch, DocumentSequence, ...SUPPLIER_ENTITIES, ...PURCHASE_ENTITIES, ...CUSTOMER_ENTITIES,...SALES_ENTITIES,...SALES_RETURN_ENTITIES, DashboardTask, ...NOTIFICATION_ENTITIES, PasswordResetToken, DiscountApprovalRequest];
 
 @Module({
   imports: [
@@ -63,6 +65,7 @@ export const ENTITIES = [User, Role, Permission, AuditLog, ...CATALOG_ENTITIES, 
     }),
     AuditModule,
     NotificationsModule,
+    BusinessInsightsModule,
     AuthModule,
     UsersModule,
     RbacModule,
@@ -76,9 +79,7 @@ export const ENTITIES = [User, Role, Permission, AuditLog, ...CATALOG_ENTITIES, 
     SalesModule,
     DashboardModule,
     TypeOrmModule.forFeature([User]),
-    AuditModule,
-EmailModule,
-AuthModule,
+    EmailModule,
   ],
   controllers: [HealthController],
   providers: [

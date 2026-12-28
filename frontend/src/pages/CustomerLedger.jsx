@@ -46,7 +46,9 @@ export default function CustomerLedger() {
 
   const exportCsv = async () => {
     try {
-      downloadCsv(await customersApi.exportLedger(id, query), `ledger-${c.code.toLowerCase()}.csv`);
+      const rows = await customersApi.exportLedger(id, { ...query, q: filters.q.trim() || undefined });
+      if (!rows.length) return toast.info(tr('No entries found'));
+      downloadCsv(rows.map(row => ({ customer: c.name, code: c.code, ...row })), `ledger-${c.code.toLowerCase()}.csv`);
     } catch (err) {
       toast.error(parseError(err).message);
     }

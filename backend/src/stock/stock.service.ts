@@ -45,6 +45,10 @@ export class StockService {
 
     const before = product.currentStock;
     const after = Math.round((before + input.quantityChange) * 1000) / 1000;
+    // A manual exact count can reconcile an old fractional balance. Never round history.
+    if (!Number.isSafeInteger(after) || (!Number.isSafeInteger(input.quantityChange) && !['MANUAL_IN', 'MANUAL_OUT', 'DAMAGE', 'LOSS'].includes(input.type))) {
+      throw new BadRequestException('Stock must be a whole number. Use Set with a verified physical count for legacy stock.');
+    }
     if (after < 0) {
       // Negative stock is not allowed by default (SRS BR-03)
       throw new BadRequestException(`Not enough stock for "${product.name}". Available: ${before}.`);
@@ -75,9 +79,10 @@ export class StockService {
     const reasonText = `${REASONS[dto.reasonCode]}${dto.notes ? ` - ${dto.notes}` : ''}`;
 
     return this.ds.transaction(async (em) => {
-      const product = await em.findOne(Product, { where: { id: dto.productId } });
+      const product = await em.findOne(Product, { where: { id: dto.productId }, lock: { mode: 'pessimistic_write' } });
       if (!product) throw new NotFoundException('Product not found.');
 
+      if (!Number.isSafeInteger(dto.quantity)) throw new BadRequestException('Quantity must be a whole number.');
       let change = dto.quantity;
       if (dto.mode === 'decrease') change = -dto.quantity;
       if (dto.mode === 'set') change = dto.quantity - product.currentStock;

@@ -34,7 +34,8 @@ function StockHealth() {
   const res = useApi(() => productsApi.stats(), []);
   const s = res.data;
   if (!s) return null;
-  const parts = [['Safe', Math.max(s.inStock - s.low, 0), '#1f5eff'], ['Low', s.low, '#f5a524'], ['Out', s.out, '#ef4444']];
+  const safeCount = Number(s.safe ?? Math.max(Number(s.inStock || 0) - Number(s.low || 0), 0));
+  const parts = [['Safe', safeCount, '#1f5eff'], ['Low', Number(s.low || 0), '#f5a524'], ['Out', Number(s.out || 0), '#ef4444']];
   const sum = parts.reduce((n, p) => n + p[1], 0);
   const items = parts.map(([name, value, color]) => ({ key: name.toLowerCase(), value, color, label: tr(name) }));
   return (

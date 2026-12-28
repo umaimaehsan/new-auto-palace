@@ -4,13 +4,19 @@ import { useEffect, useRef } from 'react';
 /** Level-3 surface from DESIGN.md: blurred navy backdrop + deep shadow. Esc / backdrop click closes. */
 export default function Modal({ open, title, onClose, children, footer, size = 'md' }) {
   const ref = useRef(null);
+  const latestClose = useRef(onClose);
+  latestClose.current = onClose;
   useEffect(() => {
     if (!open) return undefined;
-    const onKey = (e) => e.key === 'Escape' && onClose?.();
+    const onKey = (e) => e.key === 'Escape' && latestClose.current?.();
     document.addEventListener('keydown', onKey);
-    ref.current?.focus();
+    const dialog = ref.current;
+    if (!dialog.contains(document.activeElement)) {
+      const field = dialog.querySelector('input:not([disabled]):not([type=hidden]):not([type=checkbox]),textarea:not([disabled])');
+      (field || dialog).focus({ preventScroll: true });
+    }
     return () => document.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+  }, [open]);
   if (!open) return null;
   const width = { sm: 'max-w-sm', md: 'max-w-lg', lg: 'max-w-3xl' }[size];
   return (

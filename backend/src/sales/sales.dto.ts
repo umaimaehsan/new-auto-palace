@@ -4,7 +4,7 @@ import {
   IsArray,
   IsBoolean,
   IsIn,
-  IsNumber,
+  IsInt, IsNumber,
   IsOptional,
   IsString,
   IsUUID,
@@ -18,8 +18,8 @@ export class CreateSaleItemDto {
   productId: string;
 
   @Type(() => Number)
-  @IsNumber({ maxDecimalPlaces: 3 })
-  @Min(0.001)
+  @IsInt({ message: 'Quantity must be a whole number.' })
+  @Min(1)
   quantity: number;
 }
 
@@ -37,6 +37,11 @@ export class CreateSaleDto {
   @IsOptional()
   @IsIn(['amount', 'percentage'])
   discountType?: 'amount' | 'percentage';
+
+  // Optional manager-approved discount request for staff without direct discount permission.
+  @IsOptional()
+  @IsUUID()
+  approvalRequestId?: string;
 
   // Discount value
   @IsOptional()

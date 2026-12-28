@@ -1,6 +1,6 @@
 import { tr } from '../../i18n/tr';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { rolesApi } from '../../api/services';
 import { parseError } from '../../api/client';
 import { useToast } from '../../context/ToastContext';
@@ -12,18 +12,13 @@ export default function PermissionMatrix({ roles, catalogue, onChanged }) {
   const toast = useToast();
 
   // Match backend security: only Owner with role.manage can edit permissions.
-  const editable = user?.roleName === 'owner' && can('role.manage');
+  const editable = user?.role?.name === 'owner' && can('role.manage');
 
   const [draft, setDraft] = useState({});
   const [saving, setSaving] = useState(null);
 
-  useEffect(() => {
-    setDraft(
-      Object.fromEntries(
-        roles.map((r) => [r.id, new Set(r.permissions)])
-      )
-    );
-  }, [roles]);
+  // Store only edited columns. Reloading a saved role preserves other drafts.
+  const selected = (role, code) => draft[role.id]?.has(code) ?? role.permissions.includes(code);
 
   const groups = useMemo(() => {
     const m = new Map();
@@ -49,7 +44,7 @@ export default function PermissionMatrix({ roles, catalogue, onChanged }) {
 
   const toggle = (role, code) => {
     setDraft((d) => {
-      const s = new Set(d[role.id]);
+      const s = new Set(d[role.id] ?? role.permissions);
 
       if (s.has(code)) {
         s.delete(code);
@@ -76,7 +71,12 @@ export default function PermissionMatrix({ roles, catalogue, onChanged }) {
         tr('{v0}: {v1} granted, {v2} revoked.', { v0: role.displayName, v1: res.added.length, v2: res.removed.length })
       );
 
-      onChanged();
+      if (await onChanged() === null) return;
+      setDraft((old) => {
+        const next = { ...old };
+        delete next[role.id];
+        return next;
+      });
     } catch (e) {
       toast.error(parseError(e).message);
     } finally {
@@ -163,10 +163,10 @@ export default function PermissionMatrix({ roles, catalogue, onChanged }) {
 
                     {roles.map((r) => {
                       const checked =
-                        draft[r.id]?.has(p.code) ?? false;
+                        selected(r, p.code);
 
                       const locked =
-                        r.name === 'owner' || !editable;
+                        r.name === 'owner' || !editable || saving === r.id;
 
                       return (
                         <td key={r.id} className="td text-center">
@@ -199,7 +199,8 @@ export default function PermissionMatrix({ roles, catalogue, onChanged }) {
                     {r.name !== 'owner' && (
                       <button
                         className="btn-primary !h-8 !px-3 text-label-md"
-                        disabled={!dirty(r) || saving === r.id}
+                        disabled={!dirty(r) || saving !== null}
+                        aria-label={tr('Save') + ' ' + r.displayName}
                         onClick={() => save(r)}
                       >
                         {saving === r.id ? '…' : tr('Save')}

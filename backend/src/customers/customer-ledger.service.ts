@@ -140,7 +140,7 @@ export class CustomerLedgerService {
 
   // Everything (no paging) for the CSV download
   async exportRows(customerId: string, q: QueryCustomerLedgerDto) {
-    const rows = await this.filtered(customerId, q).orderBy('l.id', 'ASC').take(5000).getMany();
+    const rows = await this.filtered(customerId, q).orderBy('l.id', 'ASC').getMany();
     return rows.map((r) => ({
       date: r.entryDate, type: r.entryType, description: r.description ?? '', debit: r.debit, credit: r.credit, balance: r.balanceAfter,
     }));

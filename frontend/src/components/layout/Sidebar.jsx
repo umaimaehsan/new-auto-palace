@@ -37,7 +37,7 @@ export default function Sidebar({ collapsed, mobileOpen, onCloseMobile, online }
 
         <nav ref={menu} className="selection-track flex-1 overflow-y-auto px-3 py-4">
           {NAV_SECTIONS.map((section) => {
-            const items = section.items.filter((i) => i.built && can(i.perm));
+            const items = section.items.filter((i) => i.built && (i.anyPerms ? i.anyPerms.some((code) => can(code)) : can(i.perm)));
             if (!items.length) return null;
             return (
               <div key={section.titleKey} className="mb-5">

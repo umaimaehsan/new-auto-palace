@@ -2,7 +2,8 @@ import { BadRequestException, ConflictException, ForbiddenException, Injectable,
 import { ConfigService } from '@nestjs/config';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 import * as bcrypt from 'bcryptjs';
-import { DataSource, EntityManager, Repository } from 'typeorm';
+import { DataSource, EntityManager, IsNull, Raw, Repository } from 'typeorm';
+import { PasswordResetToken } from '../auth/password-reset-token.entity';
 import { User } from './user.entity';
 import { Role } from '../rbac/role.entity';
 import { CreateUserDto } from './dto/create-user.dto';
@@ -142,19 +143,20 @@ export class UsersService {
     const before = { fullName: user.fullName, email: user.email, phone: user.phone, employeeCode: user.employeeCode, roleId: user.roleId, workstation: user.assignedWorkstation };
     const next = {
       fullName: dto.fullName ?? user.fullName,
-      email: dto.email ?? user.email,
-      phone: dto.phone ?? user.phone,
-      employeeCode: dto.employeeCode ?? user.employeeCode,
+      email: dto.email !== undefined ? dto.email : user.email,
+      phone: dto.phone !== undefined ? dto.phone : user.phone,
+      employeeCode: dto.employeeCode !== undefined ? dto.employeeCode : user.employeeCode,
       roleId: dto.roleId ?? user.roleId,
-      workstation: dto.assignedWorkstation ?? user.assignedWorkstation,
+      workstation: dto.assignedWorkstation !== undefined ? dto.assignedWorkstation : user.assignedWorkstation,
     };
 
     await this.ds.transaction(async (em) => {
       await em.update(User, user.id, {
         fullName: next.fullName, email: next.email, phone: next.phone, employeeCode: next.employeeCode,
         roleId: next.roleId, assignedWorkstation: next.workstation,
-        ...(next.roleId !== user.roleId ? { tokenVersion: () => '"token_version" + 1' } : {}),
+        ...(next.roleId !== user.roleId || next.email !== user.email ? { tokenVersion: () => '"token_version" + 1' } : {}),
       } as any);
+      if (next.email !== user.email) await em.update(PasswordResetToken, { userId: user.id, usedAt: IsNull() }, { usedAt: new Date() });
       await this.audit.log(
         { actor, action: 'UPDATE', entityType: 'user', entityId: user.id, entityLabel: user.username, details: { changes: diffForAudit(before, next) } },
         em,
@@ -218,13 +220,13 @@ export class UsersService {
   }
 
   // ---------------------------------------------------------------- RULES
-  private async assertUnique(username?: string, email?: string, exceptId?: string) {
+  private async assertUnique(username?: string, email?: string | null, exceptId?: string) {
     if (username) {
       const clash = await this.users.findOne({ where: { username }, withDeleted: true });
       if (clash && clash.id !== exceptId) throw new ConflictException(`Username "${username}" is already taken.`);
     }
     if (email) {
-      const clash = await this.users.findOne({ where: { email }, withDeleted: true });
+      const clash = await this.users.findOne({ where: { email: Raw((alias) => `LOWER(${alias}) = :email`, { email: email.toLowerCase() }) }, withDeleted: true });
       if (clash && clash.id !== exceptId) throw new ConflictException(`Email "${email}" is already used by another account.`);
     }
   }

@@ -120,6 +120,10 @@ export class ImportService {
         if (v !== undefined && (Number.isNaN(v) || v < 0)) messages.push(`${label} must be a number (0 or more).`);
       }
 
+      for (const [label, value] of [['Minimum stock', minimumStock], ['Opening stock', openingStock]] as const) {
+        if (value !== undefined && !Number.isSafeInteger(value)) messages.push(`${label} must be a whole number.`);
+      }
+
       // Duplicate rule: never merge or overwrite, just skip (SRS 8.2)
       if (sku && (dbSkus.has(sku) || seenSkus.has(sku))) { duplicate = true; messages.push(`SKU "${sku}" already exists.`); }
       if (barcode && (dbCodes.has(barcode) || seenCodes.has(barcode))) { duplicate = true; messages.push(`Barcode "${barcode}" already exists.`); }

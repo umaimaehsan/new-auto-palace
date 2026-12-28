@@ -56,7 +56,7 @@ export class CreateProductDto {
 
   @IsOptional() @Type(() => Number) @IsNumber(price) @Min(0) wholesalePrice?: number | null;
   @IsOptional() @Type(() => Number) @IsNumber(price) @Min(0) costPrice?: number;
-  @IsOptional() @Type(() => Number) @IsNumber({ maxDecimalPlaces: 3 }) @Min(0) minimumStock?: number;
+  @IsOptional() @Type(() => Number) @IsInt({ message: 'Quantity must be a whole number.' }) @Min(0) minimumStock?: number;
   @IsOptional() @IsString() @MaxLength(60) rackLocation?: string;
 
   @IsOptional() @IsArray() @ArrayMaxSize(10)
@@ -70,7 +70,7 @@ export class CreateProductDto {
   compatibilities?: CompatibilityDto[];
 
   // Only on create. Later stock changes must go through purchases or adjustments.
-  @IsOptional() @Type(() => Number) @IsNumber({ maxDecimalPlaces: 3 }) @Min(0) @Max(1000000)
+  @IsOptional() @Type(() => Number) @IsInt({ message: 'Quantity must be a whole number.' }) @Min(0) @Max(1000000)
   openingStock?: number;
 }
 

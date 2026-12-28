@@ -23,6 +23,7 @@ import { EmailService } from '../email/email.service';
 import { RequestActor } from '../common/interfaces/authenticated-user';
 import { round2, todayInShop } from '../common/utils/money';
 import { nextDocumentNumber } from '../common/utils/document-number';
+import { allocateNetLineTotals, refundLineValue } from './return-valuations';
 
 const round3 = (value: number): number =>
   Math.round((value + Number.EPSILON) * 1000) / 1000;
@@ -85,30 +86,22 @@ export class SalesReturnsService {
         .innerJoin(SalesReturn, 'r', 'r.id = ri.returnId')
         .select('ri.saleItemId', 'saleItemId')
         .addSelect('COALESCE(SUM(ri.quantity), 0)', 'returnedQuantity')
+        .addSelect('COALESCE(SUM(ri.line_total), 0)', 'returnedAmount')
         .where('r.saleId = :saleId', { saleId: sale.id })
         .groupBy('ri.saleItemId')
         .getRawMany();
 
-      const returnedMap = new Map<string, number>(
-        previousRows.map((row) => [
-          row.saleItemId,
-          Number(row.returnedQuantity),
-        ]),
+      const returnedMap = new Map<string, { quantity: number; amount: number }>(
+        previousRows.map((row) => [row.saleItemId, { quantity: Number(row.returnedQuantity), amount: Number(row.returnedAmount) }]),
       );
+      // Allocate the actual discounted invoice total rather than rounding every
+      // partial return independently; past returns also count towards the cap.
+      const netValues = allocateNetLineTotals(Number(sale.total), saleItems);
+      let remainingInvoiceValue = round2(Math.max(0,
+        Number(sale.total) - previousRows.reduce((sum, row) => sum + Number(row.returnedAmount), 0),
+      ));
 
-      const subtotal = Number(sale.subtotal);
-      const saleTotal = Number(sale.total);
-
-      if (subtotal <= 0) {
-        throw new BadRequestException(
-          'This sale has no refundable value.',
-        );
-      }
-
-      // Distribute the original invoice discount proportionally.
-      const netPriceFactor = saleTotal / subtotal;
-
-      const lines = dto.items.map((requested) => {
+      const lines = [...dto.items].sort((a, b) => a.saleItemId.localeCompare(b.saleItemId)).map((requested) => {
         const original = saleItems.find(
           (item) => item.id === requested.saleItemId,
         );
@@ -121,10 +114,10 @@ export class SalesReturnsService {
 
         const quantity = Number(requested.quantity);
         const originalQuantity = Number(original.quantity);
-        const alreadyReturned = returnedMap.get(original.id) ?? 0;
-        const remaining = round3(originalQuantity - alreadyReturned);
+        const alreadyReturned = returnedMap.get(original.id) ?? { quantity: 0, amount: 0 };
+        const remaining = round3(originalQuantity - alreadyReturned.quantity);
 
-        if (!Number.isFinite(quantity) || quantity <= 0) {
+        if (!Number.isSafeInteger(quantity) || quantity <= 0) {
           throw new BadRequestException('Invalid return quantity.');
         }
 
@@ -135,9 +128,10 @@ export class SalesReturnsService {
         }
 
         const unitPrice = Number(original.unitPrice);
-        const lineTotal = round2(
-          quantity * unitPrice * netPriceFactor,
-        );
+        const lineTotal = round2(Math.min(remainingInvoiceValue, refundLineValue(
+          netValues.get(original.id) ?? 0, originalQuantity, alreadyReturned.quantity, alreadyReturned.amount, quantity,
+        )));
+        remainingInvoiceValue = round2(remainingInvoiceValue - lineTotal);
 
         return {
           saleItemId: original.id,
@@ -154,10 +148,8 @@ export class SalesReturnsService {
         lines.reduce((sum, line) => sum + line.lineTotal, 0),
       );
 
-      if (total <= 0) {
-        throw new BadRequestException('Return amount must be greater than zero.');
-      }
-
+      // A fully discounted/rounded-to-zero line still needs its stock restored;
+      // a zero-value return has no cash refund or ledger entry.
       if (dto.refundMethod === 'customer_credit' && customer.isWalkIn) {
         throw new BadRequestException(
           'Customer credit is not available for the Walk-in Customer.',
@@ -381,18 +373,18 @@ export class SalesReturnsService {
       .createQueryBuilder()
       .select('ri.sale_item_id', 'saleItemId')
       .addSelect('COALESCE(SUM(ri.quantity), 0)', 'returnedQuantity')
+      .addSelect('COALESCE(SUM(ri.line_total), 0)', 'returnedAmount')
       .from(SalesReturnItem, 'ri')
       .innerJoin(SalesReturn, 'r', 'r.id = ri.return_id')
       .where('r.sale_id = :saleId', { saleId })
       .groupBy('ri.sale_item_id')
       .getRawMany();
 
-    const returnedMap = new Map<string, number>(
-      returnedRows.map((row) => [
-        row.saleItemId,
-        Number(row.returnedQuantity),
-      ]),
+    const returnedMap = new Map<string, { quantity: number; amount: number }>(
+      returnedRows.map((row) => [row.saleItemId, { quantity: Number(row.returnedQuantity), amount: Number(row.returnedAmount) }]),
     );
+    const netValues = allocateNetLineTotals(Number(sale.total), items);
+    const remainingRefundValue = round2(Math.max(0, Number(sale.total) - returnedRows.reduce((sum, row) => sum + Number(row.returnedAmount), 0)));
 
     return {
       sale: {
@@ -406,17 +398,20 @@ export class SalesReturnsService {
           isWalkIn: sale.customer.isWalkIn,
         },
         total: sale.total,
+        remainingRefundValue,
       },
       items: items.map((item) => {
-        const returned = returnedMap.get(item.id) ?? 0;
+        const returned = returnedMap.get(item.id) ?? { quantity: 0, amount: 0 };
         return {
           saleItemId: item.id,
           productId: item.productId,
           productName: item.productName,
           productSku: item.productSku,
           quantity: item.quantity,
-          returnedQuantity: returned,
-          remainingQuantity: round3(Number(item.quantity) - returned),
+          returnedQuantity: returned.quantity,
+          returnedAmount: returned.amount,
+          netLineTotal: netValues.get(item.id) ?? 0,
+          remainingQuantity: round3(Number(item.quantity) - returned.quantity),
           unitPrice: item.unitPrice,
         };
       }),

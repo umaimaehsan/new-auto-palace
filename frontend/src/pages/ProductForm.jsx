@@ -1,3 +1,4 @@
+import QuantityInput from '../components/ui/QuantityInput';
 import { PriceFuel } from '../components/ui/FuelGauge';
 import { tr } from '../i18n/tr';
 import { useEffect, useState } from 'react';
@@ -90,6 +91,9 @@ export default function ProductForm() {
     if (form.salePrice === '' || Number(form.salePrice) < 0 || Number.isNaN(Number(form.salePrice))) er.salePrice = tr('Enter the retail sale price.');
     for (const key of ['wholesalePrice', 'costPrice', 'minimumStock', 'openingStock']) {
       if (form[key] !== '' && (Number(form[key]) < 0 || Number.isNaN(Number(form[key])))) er[key] = 'Must be 0 or more.';
+    }
+    for (const key of ['minimumStock', 'openingStock']) {
+      if (!Number.isSafeInteger(Number(form[key]))) er[key] = tr('Enter a whole number.');
     }
     setErrors(er);
     return Object.keys(er).length === 0;
@@ -283,14 +287,14 @@ export default function ProductForm() {
             {showCost && form.costPrice !== '' && Number(form.costPrice) === 0 && form.salePrice !== '' && (
               <p className="text-body-sm text-muted">{tr('Estimated profit per unit')} · {formatPKR(form.salePrice)}</p>
             )}
-            <FormField label={tr('Reorder warning level')} error={errors.minimumStock} hint={tr('Shown as Low stock below this quantity.')}>{(p) => <input {...p} type="number" min="0" className={`input ${cls('minimumStock')}`} value={form.minimumStock} onChange={set('minimumStock')} />}</FormField>
+            <FormField label={tr('Reorder warning level')} error={errors.minimumStock} hint={tr('Shown as Low stock below this quantity.')}>{(p) => <QuantityInput {...p} className={`input ${cls('minimumStock')}`} value={form.minimumStock} onChange={set('minimumStock')} />}</FormField>
           </section>
 
           {!editing ? (
             <section className="card space-y-4 p-5">
               <h2 className="flex items-center gap-2 text-headline-sm"><span className="material-symbols-outlined text-primary-container">fact_check</span>{tr('Opening Physical Stock')}</h2>
               <p className="rounded bg-info-bg p-3 text-body-sm text-info-fg">{tr('Opening stock creates the first stock movement. Later additions must come through Purchases or a stock adjustment.')}</p>
-              <FormField label={tr('Opening quantity')} error={errors.openingStock}>{(p) => <input {...p} type="number" min="0" className={`input ${cls('openingStock')}`} value={form.openingStock} onChange={set('openingStock')} />}</FormField>
+              <FormField label={tr('Opening quantity')} error={errors.openingStock}>{(p) => <QuantityInput {...p} className={`input ${cls('openingStock')}`} value={form.openingStock} onChange={set('openingStock')} />}</FormField>
               {showCost && form.costPrice && form.openingStock ? <p className="text-body-sm text-muted">{tr('Stock value at cost:')}{' '}<strong className="text-ink">{formatPKR(Number(form.costPrice) * Number(form.openingStock))}</strong></p> : null}
             </section>
           ) : (

@@ -68,6 +68,12 @@ export class SuppliersController {
     return this.service.statement(id, query);
   }
 
+  @Get(':id/ledger/statement')
+  @RequirePermissions(P.SUPPLIER_LEDGER_VIEW)
+  fullStatement(@Param('id', ParseUUIDPipe) id: string, @Query() query: QueryLedgerDto) {
+    return this.service.fullStatement(id, query);
+  }
+
   // CSV download needs both: see the ledger AND export data
   @Get(':id/ledger/export')
   @RequirePermissions(P.SUPPLIER_LEDGER_VIEW, P.DATA_EXPORT)

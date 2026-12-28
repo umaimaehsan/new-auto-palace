@@ -1,3 +1,4 @@
+import JazzCashAccount from './JazzCashAccount';
 import { CreditFuel } from '../ui/FuelGauge';
 import { tr } from '../../i18n/tr';
 import { useEffect, useState } from 'react';
@@ -48,6 +49,7 @@ export default function ReceivePaymentModal({ open, customer, onClose, onSaved }
     try {
       const res = await customersApi.receivePayment(customer.id, body);
       toast.success(tr('Payment of {v0} received. Balance now {v1}.', { v0: formatPKR(amount), v1: formatPKR(res.balanceAfter) }));
+      if (res.emailRequested && res.emailSent === false) toast.info(tr('Payment saved. Email acceptance could not be confirmed; check with the administrator before resending.'));
       onSaved?.(res);
     } catch (err) {
       setServerError(parseError(err));
@@ -93,6 +95,7 @@ export default function ReceivePaymentModal({ open, customer, onClose, onSaved }
             {(p) => <input {...p} type="date" className={`input ${errors.paymentDate ? 'input-error' : ''}`} value={form.paymentDate} onChange={set('paymentDate')} />}
           </FormField>
         </div>
+        {form.method === 'online' && <JazzCashAccount />}
         <FormField label={tr('Reference / transaction no. (optional)')}>{(p) => <input {...p} className="input" value={form.reference} onChange={set('reference')} placeholder={tr('e.g. TXN-7721')} />}</FormField>
         <FormField label={tr('Note (optional)')}>{(p) => <input {...p} className="input" value={form.note} onChange={set('note')} placeholder={tr('e.g. Part payment')} />}</FormField>
       </form>

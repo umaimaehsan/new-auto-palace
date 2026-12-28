@@ -1,3 +1,4 @@
+import QuantityInput from '../components/ui/QuantityInput';
 import { tr } from '../i18n/tr';
 import ShowInsights from '../components/ui/ShowInsights';
 
@@ -171,10 +172,9 @@ export default function SalesReturns() {
 
     const quantity = Number(value);
 
-    if (!Number.isFinite(quantity) || quantity < 0) return;
+    if (!Number.isSafeInteger(quantity) || quantity < 0) return;
 
-    const clamped = Math.min(quantity, Number(remaining));
-    const preciseQuantity = Math.round((clamped + Number.EPSILON) * 1000) / 1000;
+    const preciseQuantity = Math.min(quantity, Math.floor(Number(remaining)));
 
     setQuantities((current) => ({
       ...current,
@@ -193,33 +193,14 @@ export default function SalesReturns() {
   // CALCULATE RETURN AMOUNT
   // ============================================================
 
-  const originalGrossTotal = returnableItems.reduce(
-    (sum, item) =>
-      sum + Number(item.quantity) * Number(item.unitPrice),
-    0
-  );
-
-  const netPriceFactor =
-    originalGrossTotal > 0 && selectedSale
-      ? Number(selectedSale.total) / originalGrossTotal
-      : 1;
-
-  // Match the backend: round each returned line to 2 decimals,
-  // then add the rounded line totals.
+  // Match the backend's allocated discounted line values and cumulative rounding.
+  const roundMoney = (value) => Math.round((value + Number.EPSILON) * 100) / 100;
   const estimatedReturnTotal = selectedItems.reduce((sum, item) => {
-    const lineTotal =
-      item.returnQuantity *
-      Number(item.unitPrice) *
-      netPriceFactor;
-
-    const roundedLineTotal =
-      Math.round((lineTotal + Number.EPSILON) * 100) / 100;
-
-    return sum + roundedLineTotal;
+    const net = Number(item.netLineTotal ?? 0);
+    const fraction = Math.min(1, (Number(item.returnedQuantity) + item.returnQuantity) / Number(item.quantity));
+    return sum + roundMoney(Math.max(0, roundMoney(net * fraction) - Number(item.returnedAmount ?? 0)));
   }, 0);
-
-  const roundedReturnTotal =
-    Math.round((estimatedReturnTotal + Number.EPSILON) * 100) / 100;
+  const roundedReturnTotal = roundMoney(Math.min(estimatedReturnTotal, Number(selectedSale?.remainingRefundValue ?? 0)));
 
   const hasReturnItems = selectedItems.length > 0;
 
@@ -232,7 +213,6 @@ export default function SalesReturns() {
   const canSubmit =
     !!selectedSale &&
     hasReturnItems &&
-    roundedReturnTotal > 0 &&
     !submitting &&
     !(refundMethod === 'customer_credit' && isWalkIn);
 
@@ -603,11 +583,7 @@ export default function SalesReturns() {
                       </td>
 
                       <td className="p-3">
-                        <input
-                          type="number"
-                          min="0"
-                          max={item.remainingQuantity}
-                          step="0.001"
+                        <QuantityInput
                           value={
                             quantities[item.saleItemId] ?? ''
                           }
@@ -763,6 +739,7 @@ export default function SalesReturns() {
                   )}
                 </div>
 
+                {hasReturnItems && roundedReturnTotal === 0 && <p className="mt-2 text-xs text-muted">{tr('The selected items have no remaining refundable value. Stock will be restored without a cash refund or account credit.')}</p>}
                 <p className="mt-2 text-xs text-muted">
                   {tr('Estimate includes the original invoice discount. Final amounts are calculated and confirmed by the backend.')}
                 </p>

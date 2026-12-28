@@ -2,7 +2,7 @@ import {
   ArrayMinSize,
   IsArray,
   IsIn,
-  IsNumber,
+  IsInt,
   IsOptional,
   IsString,
   IsUUID,
@@ -18,8 +18,8 @@ export class CreateSalesReturnItemDto {
   saleItemId: string;
 
   @Type(() => Number)
-  @IsNumber({ maxDecimalPlaces: 3 })
-  @Min(0.001)
+  @IsInt({ message: 'Quantity must be a whole number.' })
+  @Min(1)
   quantity: number;
 }
 

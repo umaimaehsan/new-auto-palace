@@ -102,12 +102,20 @@ export class SupplierLedgerService {
     return { items, meta: buildMeta(total, page, limit), summary: await this.periodSummary(supplierId, q) };
   }
 
-  // Everything (no paging) for the CSV download
-  async exportRows(supplierId: string, q: QueryLedgerDto) {
-    const rows = await this.filtered(supplierId, q).orderBy('l.id', 'ASC').take(5000).getMany();
-    return rows.map((r) => ({
-      date: r.entryDate, type: r.entryType, description: r.description ?? '', debit: r.debit, credit: r.credit, balance: r.balanceAfter,
-    }));
+  // One ordered query for all matching entries. Include the original bill or
+  // payment reference even when it was missing from the ledger description.
+  async report(supplierId: string, q: QueryLedgerDto) {
+    const items = await this.filtered(supplierId, q)
+      .leftJoin('supplier_payments', 'sp', "sp.supplier_id = l.supplier_id AND l.reference_type = 'supplier_payment' AND sp.id::text = l.reference_id")
+      .leftJoin('purchases', 'p', "p.supplier_id = l.supplier_id AND ((l.reference_type = 'purchase' AND p.id::text = l.reference_id) OR p.id = sp.purchase_id)")
+      .select(['l.id AS id', `TO_CHAR(l.entry_date, 'YYYY-MM-DD') AS "entryDate"`, 'l.entry_type AS "entryType"', 'l.description AS description',
+        'l.debit AS debit', 'l.credit AS credit', 'l.balance_after AS "balanceAfter"', 'l.reference_id AS "referenceId"',
+        'l.reference_type AS "referenceType"', 'l.created_by_username AS "createdByUsername"', 'l.created_at AS "createdAt"',
+        'sp.method AS method', 'sp.reference AS "paymentReference"', 'sp.note AS note',
+        'p.purchase_number AS "purchaseNumber"', 'p.supplier_invoice_no AS "invoiceNumber"'])
+      .orderBy('l.id', q.order === 'desc' ? 'DESC' : 'ASC').getRawMany();
+    return { items: items.map(r => ({ ...r, debit: Number(r.debit), credit: Number(r.credit), balanceAfter: Number(r.balanceAfter) })),
+      summary: await this.periodSummary(supplierId, q) };
   }
 
   // Balance brought forward + totals of the filtered period
@@ -125,6 +133,9 @@ export class SupplierLedgerService {
       .select('COALESCE(SUM(l.debit), 0)', 'debit')
       .addSelect('COALESCE(SUM(l.credit), 0)', 'credit')
       .getRawOne();
-    return { balanceForward, totalDebit: round2(Number(totals.debit)), totalCredit: round2(Number(totals.credit)) };
+    const end = this.entries.createQueryBuilder('l').where('l.supplierId = :supplierId', { supplierId });
+    if (q.to) end.andWhere('l.entryDate <= :to', { to: q.to });
+    const closing = await end.select('COALESCE(SUM(l.credit - l.debit), 0)', 'balance').getRawOne();
+    return { balanceForward, balanceAtEnd: round2(Number(closing.balance)), totalDebit: round2(Number(totals.debit)), totalCredit: round2(Number(totals.credit)) };
   }
 }

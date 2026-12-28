@@ -14,6 +14,7 @@ const TEXT = {
   out_of_stock: ['error', 'Out of stock', '{name}'],
   over_limit: ['credit_card_off', 'Customer over credit limit', '{name} owes Rs. {balance} (limit Rs. {limit})'],
   tasks_due: ['task_alt', 'Tasks due today', '{count} to-do item(s) are due today'],
+  approval: ['fact_check', 'Discount approval requested', '{username} requested a discount review'],
 };
 
 export default function NotificationBell() {

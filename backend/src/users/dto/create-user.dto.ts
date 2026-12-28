@@ -18,24 +18,24 @@ export class CreateUserDto {
   @Matches(/^[a-z0-9._-]{3,30}$/, { message: 'Username must be 3-30 characters: lowercase letters, digits, dot, dash or underscore.' })
   username: string;
 
-  @Transform(emptyToUndef)
+  @Transform(({ value }) => typeof value === 'string' ? value.trim().toLowerCase() || null : value)
   @IsOptional() @IsEmail({}, { message: 'Enter a valid email address.' }) @MaxLength(120)
-  email?: string;
+  email?: string | null;
 
   @Transform(emptyToUndef)
   @IsOptional() @Matches(/^\+?[0-9][0-9\s-]{6,19}$/, { message: 'Enter a valid phone number, e.g. +92 300 1234567.' })
-  phone?: string;
+  phone?: string | null;
 
   @Transform(emptyToUndef)
   @IsOptional() @IsString() @MaxLength(20)
-  employeeCode?: string;
+  employeeCode?: string | null;
 
   @IsUUID('4', { message: 'Select a valid role.' })
   roleId: string;
 
   @Transform(emptyToUndef)
   @IsOptional() @IsIn(WORKSTATION_IDS, { message: 'Select a valid workstation.' })
-  assignedWorkstation?: string;
+  assignedWorkstation?: string | null;
 
   @Matches(PASSWORD_RULE, { message: PASSWORD_MESSAGE })
   password: string;

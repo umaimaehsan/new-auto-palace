@@ -40,7 +40,7 @@ export default function Header({ onToggleSidebar, onOpenMobile }) {
   const results = useMemo(() => {
     const term = q.trim().toLowerCase();
     if (!term) return [];
-    return ALL_NAV_ITEMS.filter((i) => can(i.perm) && i.built && t(i.labelKey).toLowerCase().includes(term));
+    return ALL_NAV_ITEMS.filter((i) => (i.anyPerms ? i.anyPerms.some((code) => can(code)) : can(i.perm)) && i.built && t(i.labelKey).toLowerCase().includes(term));
   }, [q, can, t]);
 
   const go = (to) => {

@@ -75,6 +75,7 @@ export const suppliersApi = {
   activate: (id) => data(api.patch(`/suppliers/${id}/activate`)),
   remove: (id) => data(api.delete(`/suppliers/${id}`)),
   ledger: (id, params) => data(api.get(`/suppliers/${id}/ledger`, { params })),
+  fullStatement: (id, params) => data(api.get(`/suppliers/${id}/ledger/statement`, { params })),
   exportLedger: (id, params) => data(api.get(`/suppliers/${id}/ledger/export`, { params })),
   pay: (id, body) => data(api.post(`/suppliers/${id}/payments`, body)),
 };
@@ -128,4 +129,15 @@ export const notificationsApi = {
 export const passwordApi = {
   forgot: (identifier) => data(api.post('/auth/forgot-password', { identifier })),
   reset: (token, password) => data(api.post('/auth/reset-password', { token, password })),
+};
+
+// Business insights: stock forecasting, discount approvals, loyalty and reporting.
+export const businessInsightsApi = {
+  stockForecast: () => data(api.get('/business-insights/stock-forecast')),
+  analytics: () => data(api.get('/business-insights/analytics')),
+  loyalty: (params) => data(api.get('/business-insights/loyalty', { params })),
+  customerHistory: (id) => data(api.get(`/business-insights/loyalty/${id}/history`)),
+  approvals: () => data(api.get('/business-insights/approvals')),
+  requestApproval: (body) => data(api.post('/business-insights/approvals', body)),
+  reviewApproval: (id, body) => data(api.post(`/business-insights/approvals/${id}/review`, body)),
 };

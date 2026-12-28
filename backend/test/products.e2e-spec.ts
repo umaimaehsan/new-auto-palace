@@ -219,6 +219,15 @@ describe('Module 2 - products, stock, import', () => {
       const hist = await api().get('/api/import/products/history').set(auth('owner1')).expect(200);
       expect(hist.body[0]).toMatchObject({ fileName: 'test.csv', imported: 2, skipped: 3 });
     });
+    it('rejects fractional opening and minimum quantities during import', async () => {
+      const invalid = [{ ...rows[0], sku: 'FRACT-A', barcode: 'FRACT001', openingStock: '1.2' }, { ...rows[1], sku: 'FRACT-B', minimumStock: '2.5' }];
+      const check = await api().post('/api/import/products/preview').set(auth('owner1')).send({ rows: invalid }).expect(200);
+      expect(check.body).toMatchObject({ errors: 2, valid: 0 });
+      expect(check.body.flagged[0].messages.join()).toContain('whole number');
+      const commit = await api().post('/api/import/products/commit').set(auth('owner1')).send({ rows: invalid }).expect(201);
+      expect(commit.body.imported).toBe(0);
+    });
+
     it('importing the same file again adds nothing (no overwrite)', async () => {
       const res = await api().post('/api/import/products/commit').set(auth('owner1')).send({ rows }).expect(201);
       expect(res.body.imported).toBe(0);

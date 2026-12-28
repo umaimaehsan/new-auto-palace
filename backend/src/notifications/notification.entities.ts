@@ -1,6 +1,6 @@
 import { Column, CreateDateColumn, Entity, Index, PrimaryGeneratedColumn } from 'typeorm';
 
-export type NotificationType = 'sale' | 'low_stock' | 'out_of_stock' | 'over_limit' | 'tasks_due';
+export type NotificationType = 'sale' | 'low_stock' | 'out_of_stock' | 'over_limit' | 'tasks_due' | 'approval';
 
 /** One row per device/browser. `endpoint` is unique, so a shared counter PC belongs to whoever enabled it last. */
 @Entity('push_subscriptions')

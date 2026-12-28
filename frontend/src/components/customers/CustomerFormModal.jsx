@@ -56,7 +56,12 @@ export default function CustomerFormModal({ open, customer, onClose, onSaved }) 
     const body = { name: form.name.trim(), phone: form.phone.trim(), email: form.email.trim(), customerType: form.customerType, city: form.city.trim(), address: form.address.trim(), notes: form.notes.trim() };
     if (canCredit && form.creditLimit !== '') body.creditLimit = Number(form.creditLimit);
     if (canCredit && !editing && form.openingBalance !== '') body.openingBalance = Number(form.openingBalance);
-    Object.keys(body).forEach((k) => body[k] === '' && delete body[k]); // empty optional fields are not sent
+    Object.keys(body).forEach((k) => {
+      if (body[k] === '') {
+        if (editing) body[k] = null; // explicitly clear a previously saved optional field
+        else delete body[k];
+      }
+    });
     try {
       const saved = editing ? await customersApi.update(customer.id, body) : await customersApi.create(body);
       toast.success(editing ? tr('{v0} updated.', { v0: saved.name }) : tr('{v0} added ({v1}).', { v0: saved.name, v1: saved.code }));

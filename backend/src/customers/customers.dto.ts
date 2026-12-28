@@ -27,17 +27,17 @@ export class CreateCustomerDto {
   // Optional, but when given it must be a Pakistani number and it must be unique.
   @IsOptional() @Transform(({ value }) => (value === '' ? undefined : normalizePhone(value)))
   @Matches(/^0\d{9,10}$/, { message: 'Enter a valid Pakistani phone number, e.g. 0300-1234567 or +92 300 1234567.' })
-  phone?: string;
+  phone?: string | null;
 
   @IsOptional() @Transform(trim) @IsEmail({}, { message: 'Enter a valid email address.' }) @MaxLength(254)
-  email?: string;
+  email?: string | null;
 
   @IsIn([...CUSTOMER_TYPES], { message: 'Customer type must be retail, workshop or wholesale.' })
   customerType: string;
 
-  @IsOptional() @Transform(trim) @IsString() @MaxLength(80) city?: string;
-  @IsOptional() @Transform(trim) @IsString() @MaxLength(300) address?: string;
-  @IsOptional() @Transform(trim) @IsString() @MaxLength(500) notes?: string;
+  @IsOptional() @Transform(trim) @IsString() @MaxLength(80) city?: string | null;
+  @IsOptional() @Transform(trim) @IsString() @MaxLength(300) address?: string | null;
+  @IsOptional() @Transform(trim) @IsString() @MaxLength(500) notes?: string | null;
 
   // Needs the "Set credit limit" permission (checked in the service)
   @IsOptional() @Type(() => Number) @IsNumber(money, { message: 'Credit limit must be a number.' }) @Min(0) @Max(1_000_000_000)

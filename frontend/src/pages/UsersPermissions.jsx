@@ -121,7 +121,7 @@ export default function UsersPermissions() {
                         return (
                           <tr key={u.id} className="hover:bg-subtle">
                             <td className="td"><Link to={`/users/${u.id}`} className="flex items-center gap-3 hover:underline"><Avatar name={u.fullName} muted={inactive} /><span><span className="block text-label-lg text-ink">{u.fullName}</span><span className="block text-body-sm text-muted">{u.employeeCode || '—'}</span></span></Link></td>
-                            <td className="td"><p className="font-mono text-body-sm text-primary-container">@{u.username}</p><p className="text-body-sm text-muted tnum">{u.phone || u.email || '—'}</p></td>
+                            <td className="td"><p className="font-mono text-body-sm text-primary-container">@{u.username}</p><p className="text-body-sm text-muted tnum">{u.phone || '—'}</p>{canManage && <p className="break-all text-body-sm text-muted">{u.email || tr('No recovery email')}</p>}</td>
                             <td className="td"><RoleBadge role={u.role} /></td>
                             <td className="td"><StatusBadge status={u.status} /></td>
                             <td className="td hidden text-body-sm text-muted 2xl:table-cell">{timeAgo(u.lastLoginAt)}</td>
@@ -153,7 +153,7 @@ export default function UsersPermissions() {
             </div>
           )}
 
-          {tab === 'matrix' && (roles.loading && !roles.data ? <div className="card"><LoadingState rows={8} /></div> : roles.error ? <div className="card"><ErrorState error={roles.error} onRetry={roles.reload} /></div> : catalogue.data && <PermissionMatrix roles={roleList} catalogue={catalogue.data} onChanged={() => { roles.reload(); }} />)}
+          {tab === 'matrix' && (roles.loading && !roles.data ? <div className="card"><LoadingState rows={8} /></div> : roles.error ? <div className="card"><ErrorState error={roles.error} onRetry={roles.reload} /></div> : catalogue.data && <PermissionMatrix roles={roleList} catalogue={catalogue.data} onChanged={roles.reload} />)}
           {tab === 'logs' && <AuditLogPanel />}
           {tab === 'masking' && <MaskingRules roles={roleList} />}
         </div>

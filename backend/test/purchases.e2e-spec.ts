@@ -316,6 +316,14 @@ describe('Module 3 - suppliers, purchases, supplier ledger', () => {
       expect(future.body.summary.balanceForward).toBe(-900);
       const csv = await api().get(`/api/suppliers/${supplierId}/ledger/export`).set(auth('manager1')).expect(200);
       expect(csv.body.length).toBe(res.body.items.length);
+      const full = await api().get(`/api/suppliers/${supplierId}/ledger/statement?limit=1`).set(auth('manager1')).expect(200);
+      expect(full.body.items).toHaveLength(res.body.items.length);
+      expect(full.body.summary.balanceAtEnd).toBe(-900);
+      expect(full.body.items.map((row: any) => row.entryDate)).toEqual(res.body.items.map((row: any) => row.entryDate));
+      expect(csv.body[0].date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(csv.body.some((row: any) => row.supplierInvoice && row.bill)).toBe(true);
+      expect(csv.body.some((row: any) => row.method === 'CASH')).toBe(true);
+      expect(csv.body.at(-1).balance).toBe(-900);
     });
 
     it('lists purchases with search and filters, and shows the stat cards', async () => {

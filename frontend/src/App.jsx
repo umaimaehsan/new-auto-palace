@@ -31,6 +31,7 @@ import PurchaseDetails from './pages/PurchaseDetails';
 import POS from './pages/pos';
 import SalesHistory from './pages/SalesHistory';
 import SalesReturns from './pages/SalesReturns';
+import BusinessInsights from './pages/BusinessInsights';
 
 export default function App() {
   useLanguage(); // re-render every page when the language changes (see i18n/tr.js)
@@ -45,6 +46,9 @@ export default function App() {
           <Route index element={<Navigate to="/dashboard" replace />} />
           <Route path="/change-password" element={<ChangePassword />} />
           <Route path="/profile" element={<UserProfile self />} />
+
+          <Route element={<ProtectedRoute anyPerms={["inventory.view", "approval.manage", "pos.use", "customer.view", "report.view"]} />}><Route path="/business-insights" element={<BusinessInsights />} /></Route>
+          <Route element={<ProtectedRoute perm="report.view" />}><Route path="/reports" element={<Navigate to="/business-insights?tab=analytics" replace />} /></Route>
 
           <Route element={<ProtectedRoute perm="dashboard.view" />}>
             <Route path="/dashboard" element={<Dashboard />} />
